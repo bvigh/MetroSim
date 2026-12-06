@@ -45,6 +45,10 @@ floor = "#B9B79A"         # greenish-beige terrazzo
 wood = "#A8743A"          # oak booths and doors
 sign = "tablet"           # ceramic name tablets: brown capitals in an ornamental frame
 tunnel = "#1B1A17"
+header = "street"         # the line runs just under the road surface of Andrássy út
+ceiling_height = 2.9      # metres above the rails: the tunnel is only 2.75 m high inside
+tunnel_height = 2.9
+power = "overhead"        # a rigid overhead conductor instead of a third rail
 
 [announcements]
 language = "hu"
