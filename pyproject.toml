@@ -1,0 +1,63 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "metrosim"
+version = "0.1.0"
+description = "A 2D side-view metro driving simulator with a friendly Python extension API"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+authors = [{ name = "Balázs Vigh" }]
+keywords = ["game", "simulator", "metro", "pygame", "education"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Education",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Topic :: Games/Entertainment :: Simulation",
+]
+dependencies = [
+    "pygame-ce>=2.5",
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+metrosim = "metrosim.__main__:main"
+
+[project.urls]
+Repository = "https://github.com/bvigh/MetroSim"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/metrosim"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "ui: tests that open a (hidden) pygame window",
+    "slow: tests that drive a whole line and take a few seconds",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+ignore = [
+    "SIM108", # ternaries are not always clearer, and this code is read by learners
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]
