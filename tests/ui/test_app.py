@@ -217,10 +217,26 @@ class TestDrive:
         press(app, pygame.K_DOWN, pygame.K_DOWN, pygame.K_DOWN, pygame.K_RETURN)
         assert scene.overlay is None
         director = scene.game.director
-        waiting = [scenario.scenario_name() for scenario in director.queue]
-        running = director.active.scenario_name() if director.active else ""
-        assert "hungry_cat" in [running, *waiting]
-        assert "Hungry cat" in app.notice
+        assert director.active.scenario_name() == "hungry_cat", "at a station: it starts"
+        assert app.notice == 'Started "Hungry cat".'
+
+    def test_a_scenario_from_the_menu_waits_for_its_moment(self, start):
+        app = start(**FIRST_HOP)
+        scene = app.scene
+        director = scene.game.director
+        find = director.find
+        scene.start_scenario(find("police_chase"))
+        assert director.active is None, "it begins with the door buzzer, not before"
+        assert [scenario.scenario_name() for scenario in director.queue] == ["police_chase"]
+        assert app.notice == '"Police chase" will start at its next opportunity.'
+        scene.start_scenario(find("tunnel_emergency"))
+        assert director.active is None and len(director.queue) == 2, "not in a station"
+        assert scene.fits_now(find("hungry_cat")) is True
+        scene.game.press("doors_open")
+        advance(app, 4.0)
+        scene.game.press("doors_close")
+        advance(app, 0.5)
+        assert director.active is not None and director.active.scenario_name() == "police_chase"
 
     def test_the_small_keys(self, start, tmp_path):
         app = start(**FIRST_HOP)
@@ -238,6 +254,24 @@ class TestDrive:
         press(app, pygame.K_F1)
         assert scene.overlay == "help"
         app.run_frames(2)
+
+    def test_f5_also_finds_new_pictures_and_sounds(self, start, tmp_path):
+        app = start(**FIRST_HOP)
+        assert app.assets.sprite("teddy") is None
+        app.audio._sounds["quack"] = None  # remembered as "there is no such sound"
+
+        # The player makes an assets folder while the game is running ...
+        folder = tmp_path / "assets"
+        (folder / "sprites").mkdir(parents=True)
+        (folder / "sounds").mkdir()
+        pygame.image.save(pygame.Surface((8, 8)), str(folder / "sprites" / "teddy.png"))
+        (folder / "sounds" / "quack.wav").write_bytes(b"")
+        assert app.assets.sprite("teddy") is None, "not before F5"
+
+        press(app, pygame.K_F5)
+        assert app.assets.sprite("teddy") is not None
+        assert app.assets.sound_file("quack").name == "quack.wav"
+        assert "quack" not in app.audio._sounds
 
     def test_the_autopilot_can_take_over_and_hand_back(self, start):
         app = start(**FIRST_HOP)

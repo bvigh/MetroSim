@@ -28,7 +28,7 @@ from pathlib import Path
 
 import pygame
 
-from ..core.line import slugify
+from ..core.line import announcement_file_name, slugify
 
 SOUND_TYPES = (".ogg", ".wav")
 PICTURE_TYPES = (".png", ".jpg", ".jpeg", ".webp")
@@ -39,26 +39,16 @@ def packaged_assets() -> Path:
     return Path(str(resources.files("metrosim") / "data" / "assets"))
 
 
-def announcement_file_name(text: str) -> str:
-    """The file name (without ending) of a recorded announcement.
-
-    ``"A Deák Ferenc tér következik."`` -> ``"a_deak_ferenc_ter_kovetkezik"``
-    """
-    return slugify(text)[:96]
-
-
 class Assets:
     """Finds replacement pictures and sounds in the asset folders."""
 
     def __init__(self, directories: list[Path | str] | None = None) -> None:
-        folders = [packaged_assets(), Path.cwd() / "assets"]
-        folders.extend(Path(folder) for folder in directories or [])
+        self._folders = [packaged_assets(), Path.cwd() / "assets"]
+        self._folders.extend(Path(folder) for folder in directories or [])
         #: Existing asset folders; the last one has the highest priority.
         self.directories: list[Path] = []
-        for folder in folders:
-            if folder.is_dir() and folder not in self.directories:
-                self.directories.append(folder)
         self._pictures: dict[str, pygame.Surface | None] = {}
+        self.forget()
 
     # ------------------------------------------------------------------ files
     def find(self, folder: str, name: str, endings: tuple[str, ...]) -> Path | None:
@@ -75,8 +65,16 @@ class Assets:
         return self.find("sounds", slugify(name), SOUND_TYPES)
 
     def announcement_file(self, text: str) -> Path | None:
-        """A recording of the announcement ``text``."""
-        return self.find("announcements", announcement_file_name(text), SOUND_TYPES)
+        """A recording of the announcement ``text``.
+
+        A question without a recording of its own (``bastille_q``) uses the
+        recording of the plain sentence (``bastille``) if there is one.
+        """
+        name = announcement_file_name(text)
+        found = self.find("announcements", name, SOUND_TYPES)
+        if found is None and name.endswith("_q"):
+            found = self.find("announcements", name[:-2], SOUND_TYPES)
+        return found
 
     def font_file(self) -> Path | None:
         return self.find("fonts", "game", (".ttf", ".otf"))
@@ -107,5 +105,9 @@ class Assets:
         return self.picture("sprites", name)
 
     def forget(self) -> None:
-        """Load everything again from disk next time (after files changed)."""
+        """Look for the folders and load every file again (after files changed)."""
+        self.directories = []
+        for folder in self._folders:
+            if folder.is_dir() and folder not in self.directories:
+                self.directories.append(folder)
         self._pictures.clear()

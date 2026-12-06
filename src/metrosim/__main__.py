@@ -13,7 +13,7 @@ from pathlib import Path
 from . import __version__
 from .api.director import LEVELS
 from .config import Settings
-from .core.line import Line, build_line, load_trains, slugify
+from .core.line import announcement_file_name, announcement_texts, build_line, load_trains
 from .session import DriveOptions, available_lines, create_game
 
 
@@ -121,11 +121,13 @@ def list_lines(options: DriveOptions) -> None:
         try:
             line = build_line(data, trains)
         except (KeyError, ValueError, IndexError, TypeError) as error:
-            print(f"  {line_id}\n      cannot be used: {error}\n")
+            reason = error.args[0] if error.args else error
+            print(f"  {line_id}\n      cannot be used: {reason}\n")
             continue
         length = (line.terminus.position - line.origin.position) / 1000.0
+        title = f"{line.city} {line.name}".strip()
         print(f"  {line_id}")
-        print(f"      {line.city} {line.name}: {line.origin.name} - {line.terminus.name}")
+        print(f"      {title}: {line.origin.name} - {line.terminus.name}")
         print(f"      {len(line.stations)} stations, {length:.1f} km, train: {line.train.name}\n")
     print("Drive one with:  metrosim --line ID   (add --reverse for the other direction)")
 
@@ -154,34 +156,40 @@ def list_sounds() -> None:
     print("\nA file assets/sounds/NAME.ogg (or .wav) replaces the built-in sound of that name.")
 
 
-def announcement_texts(line: Line) -> list[str]:
-    """Every announcement the line can make in this direction."""
-    texts = []
-    for kind, template in line.announcements.items():
-        if kind == "language" or not isinstance(template, str):
-            continue
-        if "station}" in template:
-            texts.extend(line.announcement(kind, station) for station in line.stations)
-        else:
-            texts.append(line.announcement(kind))
-    return texts
+def all_announcements(line_id: str, options: DriveOptions) -> tuple[list[str], list[str]]:
+    """The announcements of a line in both directions.
+
+    Returns two lists: the texts a trip over the whole line needs, and those
+    that are only heard when a trip ends at another station.
+    """
+    data = available_lines(options)[line_id]
+    trains = load_trains()
+    needed: list[str] = []
+    extra: list[str] = []
+    for partial, texts in ((False, needed), (True, extra)):
+        for reverse in (False, True):
+            line = build_line(data, trains, reverse=reverse)
+            for text in announcement_texts(line, partial=partial):
+                if text not in needed and text not in extra:
+                    texts.append(text)
+    return needed, extra
 
 
 def list_announcements(line_id: str, options: DriveOptions) -> int:
-    lines = available_lines(options)
-    if line_id not in lines:
+    if line_id not in available_lines(options):
         print(f"There is no line called {line_id!r}. Try --list-lines.", file=sys.stderr)
         return 2
-    trains = load_trains()
-    texts: list[str] = []
-    for reverse in (False, True):
-        line = build_line(lines[line_id], trains, reverse=reverse)
-        texts.extend(text for text in announcement_texts(line) if text and text not in texts)
+    needed, extra = all_announcements(line_id, options)
     print(f"The announcements of {line_id}.")
     print("Put a recording into assets/announcements/ under the name shown (.ogg or .wav):\n")
-    for text in texts:
-        print(f"  {slugify(text)[:96]}.ogg")
+    for text in needed:
+        print(f"  {announcement_file_name(text)}.ogg")
         print(f"      {text}\n")
+    if extra:
+        print("Only heard when a trip ends at another station (--to):\n")
+        for text in extra:
+            print(f"  {announcement_file_name(text)}.ogg")
+            print(f"      {text}\n")
     return 0
 
 

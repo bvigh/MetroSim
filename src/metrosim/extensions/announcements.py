@@ -43,6 +43,12 @@ def warn_about_the_doors(game, event):
     game.announce(game.line.announcement("doors_closing"))
 
 
+@on("doors_blocked")
+def ask_to_stand_clear(game, event):
+    # Somebody is standing in the doors: only lines that have such a text say something.
+    game.announce(game.line.announcement("stand_clear"))
+
+
 @on("button_pressed")
 def repeat_on_request(game, event):
     """The driver can repeat the announcement with the announcement button."""

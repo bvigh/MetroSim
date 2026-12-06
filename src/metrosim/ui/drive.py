@@ -181,6 +181,9 @@ class DriveScene(Scene):
             self.debug = not self.debug
         elif action == "reload":
             loaded = self.game.extensions.reload()
+            # New or changed pictures and sounds are picked up as well.
+            app.assets.forget()
+            app.audio.forget()
             failed = sum(1 for extension in loaded if not extension.ok)
             text = f"Loaded {len(loaded)} extensions again"
             app.say(text + (f" - {failed} with mistakes (F3)" if failed else "."))
@@ -245,11 +248,21 @@ class DriveScene(Scene):
         items.append(MenuItem("Close", self._close_overlay))
         self._open("scenarios", Menu(items, size=20))
 
+    def fits_now(self, scenario) -> bool:
+        """Is this the kind of moment at which the scenario normally begins?"""
+        sim = self.sim
+        if scenario.trigger == "station":
+            return sim.at_station is not None and sim.train.is_stopped
+        if scenario.trigger == "tunnel":
+            return sim.at_station is None and sim.train.is_moving
+        # "departure" stories begin with the door buzzer - that moment has to come first.
+        return scenario.trigger == "manual"
+
     def start_scenario(self, scenario) -> None:
-        """Start a scenario now - or as soon as it says it can start."""
+        """Start a scenario now if the moment fits - otherwise at its next opportunity."""
         director = self.game.director
         title = scenario.display_title()
-        started = director.start(scenario, check=True)
+        started = director.start(scenario, check=True) if self.fits_now(scenario) else None
         if started is None:
             director.request(scenario)
             self.app.say(f'"{title}" will start at its next opportunity.')

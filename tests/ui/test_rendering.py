@@ -89,6 +89,9 @@ class TestHelpers:
             "a_deak_ferenc_ter_kovetkezik"
         )
         assert len(announcement_file_name("la " * 100)) <= 96
+        # Paris says the name twice: a question on the way in, a statement at the platform.
+        assert announcement_file_name("Bastille ?") == "bastille_q"
+        assert announcement_file_name("Bastille.") == "bastille"
 
 
 class TestAssets:
@@ -130,6 +133,15 @@ class TestAssets:
         assets = Assets([folder])
         assert assets.sprite("cat", "happy").get_at((0, 0))[:3] == (0, 255, 0)
         assert assets.sprite("cat", "hungry").get_at((0, 0))[:3] == (255, 0, 0), "falls back"
+
+    def test_a_question_falls_back_to_the_plain_recording(self, tmp_path):
+        folder = self.folder(tmp_path, "mine")
+        (folder / "announcements" / "bastille.ogg").write_bytes(b"")
+        assets = Assets([folder])
+        assert assets.announcement_file("Bastille ?").name == "bastille.ogg"
+        (folder / "announcements" / "bastille_q.ogg").write_bytes(b"")
+        assert assets.announcement_file("Bastille ?").name == "bastille_q.ogg"
+        assert assets.announcement_file("Bastille.").name == "bastille.ogg"
 
     def test_later_folders_win(self, tmp_path):
         first, second = self.folder(tmp_path, "first"), self.folder(tmp_path, "second")

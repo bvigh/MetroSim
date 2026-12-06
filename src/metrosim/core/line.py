@@ -38,6 +38,19 @@ def slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", ascii_text.lower()).strip("_")
 
 
+def announcement_file_name(text: str) -> str:
+    """The file name (without ending) of a recording of an announcement.
+
+    ``"A Deák Ferenc tér következik."`` -> ``"a_deak_ferenc_ter_kovetkezik"``
+
+    A question gets ``_q`` at the end: in Paris the name of the station is
+    said twice, first with a rising voice (``"Bastille ?"`` -> ``"bastille_q"``)
+    and then with a falling one (``"Bastille."`` -> ``"bastille"``).
+    """
+    name = slugify(text)[:96]
+    return f"{name}_q" if text.rstrip().endswith("?") else name
+
+
 @dataclass
 class Station:
     """One station of a line.
@@ -339,6 +352,35 @@ class Line:
             f"<Line {self.name} ({self.city}): {self.origin.name} -> "
             f"{self.terminus.name}, {len(self.stations)} stations, {self.length:.0f} m>"
         )
+
+
+def announcement_texts(line: Line, partial: bool = False) -> list[str]:
+    """Every announcement that can be heard on ``line`` in this direction.
+
+    A whole trip does not need every text for every station: "..., terminus"
+    is only said at the last one.  With ``partial`` the texts for trips that
+    end at another station (``--to``) are included as well.
+    """
+    texts: list[str] = []
+    for kind, template in line.announcements.items():
+        if kind == "language" or not isinstance(template, str):
+            continue
+        stations: list[Station | None]
+        if "station}" not in template:
+            stations = [None]
+        elif kind in ("next_terminus", "terminus") and not partial:
+            stations = [line.terminus]
+        elif kind == "arrived":
+            stations = list(line.stations[1:-1])  # the last station has a text of its own
+        elif kind == "next":
+            stations = list(line.stations[1:])
+        else:
+            stations = list(line.stations)
+        for station in stations:
+            sentence = line.announcement(kind, station)
+            if sentence and sentence not in texts:
+                texts.append(sentence)
+    return texts
 
 
 # --------------------------------------------------------------------------

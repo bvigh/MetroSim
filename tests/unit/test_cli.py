@@ -95,11 +95,36 @@ class TestLists:
         assert output.count("az_ors_vezer_tere_kovetkezik.ogg") == 1, "listed once"
         assert "a_deli_palyaudvar_fele" in output, "the other direction is there, too"
 
+    def test_paris_says_every_name_twice(self, capsys):
+        assert main(["--list-announcements", "paris_m1"]) == 0
+        output = capsys.readouterr().out
+        assert "  bastille_q.ogg\n      Bastille ?" in output
+        assert "  bastille.ogg\n      Bastille." in output
+        names = [line.strip() for line in output.splitlines() if line.endswith(".ogg")]
+        assert len(names) == len(set(names)), "every recording has a name of its own"
+
     def test_announcement_texts(self):
         line = load_line("budapest_m1")
         texts = announcement_texts(line)
         assert "Az Opera következik." in texts
         assert all("{" not in text for text in texts), "every placeholder was filled in"
+        assert len(texts) == len(set(texts))
+
+    def test_a_whole_trip_needs_fewer_announcements(self, capsys):
+        line = load_line("budapest_m1")
+        whole = announcement_texts(line)
+        assert "A Mexikói út, végállomás következik." in whole
+        assert "Az Opera, végállomás következik." not in whole, "the Opera is not the end"
+        assert "Mexikói út." not in whole, "the last station has a longer text"
+        every = announcement_texts(line, partial=True)
+        assert set(whole) < set(every)
+        assert "Az Opera, végállomás következik." in every
+
+        assert main(["--list-announcements", "budapest_m1"]) == 0
+        needed, _, extra = capsys.readouterr().out.partition("Only heard when a trip ends")
+        assert "a_mexikoi_ut_vegallomas_kovetkezik.ogg" in needed
+        assert "az_opera_vegallomas_kovetkezik.ogg" in extra
+        assert needed.count(".ogg\n") == 27 and extra.count(".ogg\n") == 18
 
 
 class TestMistakes:

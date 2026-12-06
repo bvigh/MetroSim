@@ -117,6 +117,37 @@ class TestEngineWithoutSoundCard:
         sim.events.emit("announcement", text="Hello")
         assert silent.played == ["meow", "score_down", "chime"]
 
+    def test_a_recorded_announcement_follows_its_chime(self, silent, tmp_path):
+        from metrosim.ui.assets import Assets
+
+        (tmp_path / "announcements").mkdir()
+        for name in ("az_opera_kovetkezik", "opera", "one", "two", "three", "four"):
+            (tmp_path / "announcements" / f"{name}.wav").write_bytes(b"")
+        silent.assets = Assets([tmp_path])
+        sim = simulation("budapest_m1")
+        silent.attach(sim)
+        silent.played.clear()
+
+        sim.events.emit("announcement", text="Az Opera következik.")
+        sim.events.emit("announcement", text="Opera.")
+        sim.events.emit("announcement", text="Nobody recorded this one.")
+        assert silent.played == ["chime", "chime", "chime"], "the chime comes at once"
+        silent.update(0.5)
+        assert silent.played[-1] == "chime", "the voice waits for the chime to fade"
+        silent.update(0.6)
+        assert silent.played[-1] == "voice:az_opera_kovetkezik"
+        silent.update(0.1)
+        assert silent.played[-1] == "voice:az_opera_kovetkezik", "a short breath in between"
+        silent.update(0.3)
+        assert silent.played[-1] == "voice:opera"
+
+        # A driver who is quicker than the voice: the oldest announcements are dropped.
+        for word in ("One", "Two", "Three", "Four"):
+            sim.events.emit("announcement", text=word)
+        assert [path.stem for path in silent._voice_queue] == ["two", "three", "four"]
+        silent.detach()
+        assert silent._voice_queue == []
+
     def test_the_door_signal_of_the_line(self, silent):
         signals = (("budapest_m2", "beeps"), ("budapest_m1", "buzzer"), ("paris_m1", "tone"))
         for line_id, signal in signals:
@@ -239,3 +270,41 @@ class TestEngineWithSoundCard:
         assert engine._sounds["horn"].get_length() == pytest.approx(0.1, abs=0.02)
         assert engine.play_file(folder / "horn.wav") is True
         assert engine.play_file(folder / "missing.wav") is False
+
+    def test_a_new_sound_file_is_heard_after_forgetting(self, engine, tmp_path):
+        import wave
+
+        from metrosim.ui.assets import Assets
+
+        engine.assets = Assets([tmp_path])
+        assert engine.play("quack") is False, "no such sound yet"
+        (tmp_path / "sounds").mkdir()
+        with wave.open(str(tmp_path / "sounds" / "quack.wav"), "wb") as file:
+            file.setnchannels(2)
+            file.setsampwidth(2)
+            file.setframerate(synth.RATE)
+            file.writeframes(synth.as_samples(synth.sine(660, 0.1)).tobytes())
+        assert engine.play("quack") is False, "the engine remembers that there was none"
+        engine.forget()
+        assert engine.play("quack") is True
+
+    def test_recorded_announcements_do_not_talk_over_each_other(self, engine, tmp_path):
+        import wave
+
+        files = []
+        for name in ("first", "second"):
+            files.append(tmp_path / f"{name}.wav")
+            with wave.open(str(files[-1]), "wb") as file:
+                file.setnchannels(2)
+                file.setsampwidth(2)
+                file.setframerate(synth.RATE)
+                file.writeframes(synth.as_samples(synth.sine(440, 0.5)).tobytes())
+        engine.say(files[0])
+        engine.say(files[1])
+        engine.update(1.1)
+        assert engine.played[-1] == "voice:first" and engine._voice.get_busy()
+        engine.update(5.0)
+        assert engine.played[-1] == "voice:first", "the second one waits for the first to end"
+        engine._voice.stop()
+        engine.update(0.1)
+        assert engine.played[-1] == "voice:second"

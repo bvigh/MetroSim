@@ -35,6 +35,18 @@ def test_the_driver_can_repeat_the_announcement():
     assert heard(play)[-1] == "A Széll Kálmán tér következik."
 
 
+def test_blocked_doors_get_an_announcement_where_the_line_has_one():
+    play = Playtest("budapest_m2", modules=[announcements])
+    play.game.emit("doors_blocked", station=play.game.station)
+    assert heard(play)[-1] == "Kérem, hagyja el a biztonsági sávot!"
+
+    # The M1 has no such text - nothing is said there.
+    play = Playtest("budapest_m1", modules=[announcements])
+    before = heard(play)
+    play.game.emit("doors_blocked", station=play.game.station)
+    assert heard(play) == before
+
+
 def test_announcements_fade_after_a_while():
     play = Playtest("budapest_m2", modules=[announcements])
     assert play.game.stage.announcement is not None

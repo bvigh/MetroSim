@@ -31,6 +31,10 @@ EVENT_SOUNDS = {
 
 #: A rail joint every so many metres (steel wheels only).
 RAIL_LENGTH = 24.0
+#: A recorded announcement begins this long after its chime, seconds ...
+VOICE_DELAY = 1.0
+#: ... and this long after the recording before it.
+VOICE_PAUSE = 0.3
 
 
 def open_mixer() -> None:
@@ -64,6 +68,10 @@ class AudioEngine:
         self._motor = "inverter"
         self._wheels = "steel"
         self._door_signal = "door_signal_beeps"
+        #: Recorded announcements that wait for their turn, and the one being said.
+        self._voice_queue: list = []
+        self._voice_wait = 0.0
+        self._voice: pygame.mixer.Channel | None = None
         #: Names of the sounds that were asked for, newest last (handy for tests).
         self.played: list[str] = []
         if enabled:
@@ -92,6 +100,10 @@ class AudioEngine:
             self._sounds[name] = loaded
         return self._sounds[name]
 
+    def forget(self) -> None:
+        """Prepare every sound again when it is next played (after files changed)."""
+        self._sounds.clear()
+
     def play(self, name: str, volume: float = 1.0) -> bool:
         """Play a sound once.  Unknown names are ignored.  Returns ``True`` if it plays."""
         self.played.append(name)
@@ -107,17 +119,43 @@ class AudioEngine:
         return True
 
     def play_file(self, path) -> bool:
-        """Play a sound file once (used for recorded announcements)."""
+        """Play a sound file once.  Returns ``True`` if it plays."""
+        return self._play_file(path) is not None
+
+    def _play_file(self, path) -> pygame.mixer.Channel | None:
         if not self.enabled:
-            return False
+            return None
         try:
             channel = pygame.mixer.Sound(str(path)).play()
         except (pygame.error, OSError) as error:
             print(f"[metrosim] Could not play {path}: {error}")
-            return False
+            return None
         if channel is not None:
             channel.set_volume(self.volume)
-        return True
+        return channel
+
+    # ------------------------------------------------------------ the voice
+    def say(self, path) -> None:
+        """Play a recorded announcement after the chime, and after the one before it.
+
+        Announcements never talk over each other: they wait in a queue.  If
+        the driver is quicker than the voice, the oldest ones are dropped.
+        """
+        if not self._voice_queue:
+            self._voice_wait = max(self._voice_wait, VOICE_DELAY)
+        self._voice_queue.append(path)
+        del self._voice_queue[:-3]
+
+    def _update_voice(self, dt: float) -> None:
+        self._voice_wait = max(0.0, self._voice_wait - dt)
+        if not self._voice_queue or self._voice_wait > 0.0:
+            return
+        if self._voice is not None and self._voice.get_busy():
+            return
+        path = self._voice_queue.pop(0)
+        self.played.append(f"voice:{getattr(path, 'stem', path)}")
+        self._voice = self._play_file(path)
+        self._voice_wait = VOICE_PAUSE
 
     # ----------------------------------------------------------------- loops
     def _start_loop(self, name: str, wave) -> None:
@@ -176,6 +214,7 @@ class AudioEngine:
             channel.stop()
         self._loops.clear()
         self._loop_sounds.clear()
+        self._voice_queue.clear()
 
     def _on_event(self, event: Event) -> None:
         name = event.name
@@ -190,7 +229,7 @@ class AudioEngine:
             recording = self.assets.announcement_file(text) if self.assets is not None else None
             self.play("chime")
             if recording is not None:
-                self.play_file(recording)
+                self.say(recording)
         elif name == "score_changed":
             points = event.get("points", 0)
             if points:
@@ -204,6 +243,7 @@ class AudioEngine:
 
     def update(self, dt: float, paused: bool = False) -> None:
         """Call once per frame: adjusts the motor and rolling noise."""
+        self._update_voice(dt)
         sim = self.sim
         if sim is None:
             return
