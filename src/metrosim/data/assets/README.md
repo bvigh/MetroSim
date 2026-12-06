@@ -14,3 +14,6 @@ fonts/game.ttf                the font of the whole game
 
 See `docs/assets.md` in the repository for the details and for where to get
 or how to generate such files.
+
+Everything that is added to *this* folder ships with the game and must be
+listed in `CREDITS.md` with its author, source and licence.

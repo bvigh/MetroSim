@@ -41,7 +41,7 @@ Repository = "https://github.com/bvigh/MetroSim"
 packages = ["src/metrosim"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "docs/examples/tests"]
 addopts = "-ra"
 markers = [
     "ui: tests that open a (hidden) pygame window",
@@ -51,7 +51,7 @@ markers = [
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-src = ["src", "tests"]
+src = ["src", "tests", "tools"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM"]

@@ -22,6 +22,10 @@ Thumbs.db
 
 # MetroSim: local, machine-specific or generated files
 /screenshots/
-/assets/cache/
+/metrosim-*.png
+# The player's own pictures, sounds and voices (see docs/assets.md).  Media
+# that ship with the game live in src/metrosim/data/assets, with credits.
+/assets/
+/voices/
 *.local.json
 .claude/settings.local.json
