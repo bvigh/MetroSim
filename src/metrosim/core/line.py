@@ -206,6 +206,8 @@ class Line:
         self.style: dict = {}
         #: Texts of the public announcements, see :meth:`announcement`.
         self.announcements: dict = {}
+        #: Hints for the sound: ``door_signal``, ``motor``, ``wheels``.
+        self.sounds: dict = {}
         self.length = stations[-1].platform_end + TAIL
 
     # --------------------------------------------------------------- stations
@@ -436,6 +438,7 @@ def build_line(
     line.signals = _build_signals(line, float(data.get("signal_spacing", 320.0)))
     line.style = dict(data.get("style", {}))
     line.announcements = dict(data.get("announcements", {}))
+    line.sounds = dict(data.get("sounds", {}))
     return line
 
 

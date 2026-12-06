@@ -40,6 +40,11 @@ sign = "band"
 exit_sign = "#F26A1B"     # orange illuminated "Kijárat / Exit" boxes
 tunnel = "#17181B"
 
+[sounds]
+door_signal = "beeps"     # quick high beeps while the red door lights flash
+motor = "inverter"        # the singing of modern three-phase drives
+wheels = "steel"
+
 [announcements]
 language = "hu"
 welcome = "Üdvözöljük utasainkat! Ez az M2-es metró {the_direction} felé."

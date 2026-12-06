@@ -50,6 +50,11 @@ ceiling_height = 2.9      # metres above the rails: the tunnel is only 2.75 m hi
 tunnel_height = 2.9
 power = "overhead"        # a rigid overhead conductor instead of a third rail
 
+[sounds]
+door_signal = "buzzer"    # a buzzer, then the doors close
+motor = "dc"              # the growl of old direct-current motors
+wheels = "steel"
+
 [announcements]
 language = "hu"
 welcome = "Üdvözöljük utasainkat! Ez az M1-es metró {the_direction} felé."
