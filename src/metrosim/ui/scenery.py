@@ -11,7 +11,7 @@ Each chunk has two pictures:
 ``foreground``
     Everything in front of the train: the platform the camera stands on.
 
-How a station looks is decided by its *style*: the theme of the line, the
+How a station looks is decided by its *style*: the defaults below, the
 ``[style]`` table of the line file and the ``style`` of the station, in that
 order (the later ones win).  See ``docs/lines.md``.
 """
@@ -47,7 +47,6 @@ DEFAULT_STYLE = {
     "trim": "#6B6F75",
     "sign": "band",
     "tunnel": "#17181B",
-    "bench": "#6A4B33",
     "header": "soil",
     "power": "third_rail",
 }
