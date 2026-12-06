@@ -16,6 +16,12 @@ from metrosim.core.sim import Simulation
 from metrosim.testing import STEP, Playtest, make_line
 
 
+@pytest.fixture(autouse=True)
+def own_settings_folder(tmp_path_factory, monkeypatch):
+    """Keep the tests away from the settings and extensions of whoever runs them."""
+    monkeypatch.setenv("METROSIM_CONFIG_DIR", str(tmp_path_factory.mktemp("config")))
+
+
 @pytest.fixture
 def line():
     """A small made-up line: five stations, 600 m apart, three-car train."""
