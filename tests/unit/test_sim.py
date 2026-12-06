@@ -196,6 +196,8 @@ class TestStations:
         assert sim.ready_to_depart
 
     def test_schedule_delta(self, sim):
+        kind, delta = sim.schedule_delta()
+        assert kind == "departure" and delta < 0, "standing at the first station"
         sim.press("doors_open")
         run(sim, 5.0)
         kind, delta = sim.schedule_delta()

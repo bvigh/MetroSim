@@ -187,11 +187,8 @@ class Simulation:
         means there is still time) or ``("arrival", seconds)`` on the way.
         """
         station = self.at_station
-        if (
-            station is not None
-            and station.index in self.served
-            and station is not self.line.terminus
-        ):
+        standing = station is not None and (station.index in self.served or self.train.is_stopped)
+        if station is not None and standing and station is not self.line.terminus:
             return "departure", self.time - self.timetable.departure(station.index)
         target = self.next_stop
         if target is None:
