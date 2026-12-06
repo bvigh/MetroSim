@@ -11,13 +11,22 @@ from metrosim.ui.assets import Assets, announcement_file_name
 from metrosim.ui.desk import Desk
 from metrosim.ui.hud import DIAGRAM_LEFT, DIAGRAM_RIGHT, MIN_GAP, Hud, distance_text, short_name
 from metrosim.ui.layout import DESK, SIZE, STRIP, TOP, WORLD
-from metrosim.ui.scenery import CHUNK, Geometry, Scenery, station_style
+from metrosim.ui.scenery import (
+    BAY,
+    CHUNK,
+    SIGN_AT,
+    Geometry,
+    Scenery,
+    sign_lines,
+    sign_plaque,
+    station_style,
+)
 from metrosim.ui.train_art import TrainArt
 from metrosim.ui.world import ZOOMS, WorldView
 
 pytestmark = pytest.mark.ui
 
-LINES = ["budapest_m1", "budapest_m2"]
+LINES = ["budapest_m1", "budapest_m2", "paris_m1"]
 
 
 @pytest.fixture(autouse=True)
@@ -175,6 +184,63 @@ class TestScenery:
         spans = scenery.spans_between(line.origin.center, line.terminus.center)
         assert len(spans) >= 2 * len(line.stations) - 1
         assert all(a.end == pytest.approx(b.start) for a, b in zip(spans, spans[1:], strict=False))
+
+    def test_a_bridge_is_painted_over_water(self):
+        line = load_line("paris_m1")
+        scenery = Scenery(line, Geometry(ZOOMS[0], WORLD.height, 240, 1.12))
+        bridge = next(zone for zone in line.scenery if zone.kind == "bridge")
+        middle = (bridge.start + bridge.end) / 2
+        assert scenery.span_at(middle).kind == "bridge"
+        assert scenery.span_at(bridge.start - 20).kind == "surface"
+
+        def below_the_track(position: float) -> set:
+            picture = scenery.foreground(int(position // CHUNK))
+            strip = pygame.Rect(0, picture.get_height() - 30, picture.get_width(), 30)
+            return colours(picture, strip, step=6)
+
+        def blue(colour) -> bool:
+            return colour[2] > colour[0] + 20 and colour[2] > colour[1]
+
+        river = below_the_track(middle)
+        assert sum(blue(colour) for colour in river) >= len(river) - 2, "but for a stone pier"
+        assert not any(blue(colour) for colour in below_the_track(bridge.start - 30))
+
+    @pytest.mark.parametrize(
+        ("name", "lines"),
+        [
+            ("Opera", ["Opera"]),
+            ("Vörösmarty tér", ["Vörösmarty tér"]),
+            ("Bajcsy-Zsilinszky út", ["Bajcsy-Zsilinszky út"]),
+            ("Charles de Gaulle – Étoile", ["Charles de Gaulle", "Étoile"]),
+            ("Palais Royal - Musée du Louvre", ["Palais Royal", "Musée du Louvre"]),
+            ("Franklin D. Roosevelt", ["Franklin D.", "Roosevelt"]),
+            ("Esplanade de La Défense", ["Esplanade de", "La Défense"]),
+            ("Supercalifragilistic", ["Supercalifragilistic"]),
+        ],
+    )
+    def test_long_names_take_two_lines_on_a_plaque(self, name, lines):
+        assert sign_lines(name) == lines
+
+    @pytest.mark.parametrize("ppm", ZOOMS)
+    def test_name_plaques_leave_room_for_each_other(self, ppm):
+        geometry = Geometry(ppm, WORLD.height, 240, 1.12)
+        for line_id in LINES:
+            line = load_line(line_id)
+            for station in line.stations:
+                plaque = sign_plaque(geometry, station_style(line, station), station)
+                if plaque is None:
+                    continue
+                width = plaque.get_width() / ppm
+                assert width < BAY - 0.5, (station.name, width)
+                assert SIGN_AT - width / 2 > -1.0, "it does not reach far into the bay before"
+        m2 = load_line("budapest_m2")
+        assert sign_plaque(geometry, station_style(m2, m2.origin), m2.origin) is None, "a band"
+        short = load_line("paris_m1").station_named("Nation")
+        long = load_line("paris_m1").station_named("Charles de Gaulle – Étoile")
+        style = station_style(load_line("paris_m1"), None)
+        one, two = sign_plaque(geometry, style, short), sign_plaque(geometry, style, long)
+        assert two.get_height() >= one.get_height() + 8, "two lines of letters"
+        assert tuple(one.get_at(one.get_rect().center))[:3] in {(24, 56, 132), (255, 255, 255)}
 
     def test_chunks_are_painted_once(self):
         line = make_line()

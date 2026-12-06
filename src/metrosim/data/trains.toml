@@ -105,3 +105,42 @@ stripe = "#2E77BB"
 front = "#D8DDE2"
 height = 3.6
 floor_height = 1.1
+
+# ------------------------------------------------------------------- Paris M1
+# MP 89 CC ("conduite conducteur"): six short cars on rubber tyres with open
+# gangways, 90.28 m long.  It ran on line 1 with a driver from 1997 until the
+# line became driverless in 2011-2012.
+[mp89]
+name = "MP 89 CC"
+cars = 6
+car_length = 15.05        # 90.28 m in total
+cab_length = 2.0          # (est.)
+doors_per_car = 3
+capacity = 720
+max_speed_kmh = 80        # designed for 80, runs at 70 in service
+max_acceleration = 1.3    # published: 1.25 to 1.33 m/s² - rubber tyres grip well
+max_brake = 1.4           # (est.) about 1.2 in normal service
+emergency_brake = 1.8     # (est.) 1.78 m/s² is quoted but could not be verified
+base_speed_kmh = 40       # (est.)
+jerk = 1.2                # (est.)
+comfort_acceleration = 1.15
+comfort_brake = 1.2
+traction_notches = 4
+brake_notches = 5
+
+[mp89.style]
+shape = "modern"
+tyres = true              # rubber tyres: bigger wheels and little guide wheels
+body = "#F2F2EE"          # the colours are estimated from photographs
+roof = "#C4C7C8"
+skirt = "#2A2D31"
+window = "#1B2228"
+window_band = "#2B2F33"   # anthracite band along the windows
+stripe = "#2BB5A0"        # the jade green line of the RATP livery
+door = "#F2F2EE"
+front = "#111315"         # black mask around the windscreen
+display = "#FFB000"
+interior = "#ECE9E0"
+seat = "#3A6EA5"
+height = 3.47
+floor_height = 1.12

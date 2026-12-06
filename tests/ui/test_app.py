@@ -40,6 +40,10 @@ class TestMenu:
         menu = app.scene
         assert menu.options.line == "budapest_m2"
         press(app, pygame.K_DOWN, pygame.K_RIGHT)
+        assert menu.options.line == "paris_m1"
+        assert menu.line_text() == "Paris line 1"
+        assert menu.sim.line.train.id == "mp89", "the backdrop follows"
+        press(app, pygame.K_LEFT, pygame.K_LEFT)
         assert menu.options.line == "budapest_m1"
         assert menu.line_text() == "Budapest M1"
         assert menu.direction_text() == "Mexikói út"
@@ -89,7 +93,7 @@ class TestMenu:
     def test_drive_starts_the_chosen_trip(self, start):
         app = start()
         menu = app.scene
-        menu.change_line(+1)
+        menu.change_line(-1)
         menu.change_end(+1)
         press(app, pygame.K_RETURN)
         assert isinstance(app.scene, DriveScene)

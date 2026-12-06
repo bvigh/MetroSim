@@ -118,7 +118,8 @@ class TestEngineWithoutSoundCard:
         assert silent.played == ["meow", "score_down", "chime"]
 
     def test_the_door_signal_of_the_line(self, silent):
-        for line_id, signal in (("budapest_m2", "beeps"), ("budapest_m1", "buzzer")):
+        signals = (("budapest_m2", "beeps"), ("budapest_m1", "buzzer"), ("paris_m1", "tone"))
+        for line_id, signal in signals:
             sim = simulation(line_id)
             silent.attach(sim)
             silent.played.clear()
@@ -133,6 +134,14 @@ class TestEngineWithoutSoundCard:
         silent.played.clear()
         run(sim, silent, 12.0, lever=1.0)
         assert silent.played.count("clack") >= 2, "steel wheels click over the rail joints"
+
+    def test_rubber_tyres_do_not_click(self, silent):
+        sim = simulation("paris_m1")
+        silent.attach(sim)
+        serve_station(sim, silent)
+        silent.played.clear()
+        run(sim, silent, 12.0, lever=1.0)
+        assert sim.train.speed > 5.0 and "clack" not in silent.played
 
     def test_detach_stops_listening(self, silent):
         sim = simulation()

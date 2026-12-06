@@ -1,0 +1,292 @@
+# Paris métro line 1 (the yellow east-west line), as it was around 2000-2008:
+# MP 89 trains with a driver, before the platform doors and the driverless
+# trains of 2011.
+#
+# Station distances were measured along the track geometry in OpenStreetMap
+# (centre of platform to centre of platform, accuracy about +/- 10 to 45 m).
+# The looks of the stations are simplified from descriptions and photographs
+# of that time; every colour is an estimate.  Speed restrictions marked (est.)
+# are plausible guesses - RATP does not publish them.  See docs/lines.md.
+
+id = "paris_m1"
+name = "1"
+long_name = "Ligne 1 - La Défense / Château de Vincennes"
+city = "Paris"
+country = "France"
+description = "The oldest and busiest line of Paris: on rubber tyres under the Champs-Élysées, past the Louvre and round the sharp curves at Bastille."
+era = "about 2000-2008: MP 89 trains with a driver"
+color = "#FFBE00"
+text_color = "#000000"
+theme = "paris"
+train = "mp89"
+speed_limit = 70
+start_time = "08:12"
+dwell = 22                # (est.) 20 to 30 s in the rush hour
+min_dwell = 10
+platform_length = 90
+signal_spacing = 300      # (est.)
+demand = 1.2
+sources = [
+    "https://www.openstreetmap.org/relation/3328692",
+    "https://fr.wikipedia.org/wiki/Ligne_1_du_métro_de_Paris",
+    "https://fr.wikipedia.org/wiki/MP_89",
+    "https://data.iledefrance-mobilites.fr/",
+]
+
+[style]
+kind = "vault"             # the classic elliptical vault ...
+wall = "#F4F1E8"           # ... covered in white bevelled tiles
+wall_pattern = "bevel_tiles"
+ceiling = "#F4F1E8"
+floor = "#8D8F92"          # grey asphalt
+sign = "paris"             # blue enamel plaques with white capitals
+band = ""
+poster_frame = "#C8963C"   # honey-coloured ceramic frames around the adverts
+seat = "#5B6770"           # plain grey shell seats unless a station says otherwise
+tunnel = "#191A1C"
+power = "guide_bar"        # rubber tyres on running pads, guide bars carry the current
+
+[sounds]
+door_signal = "tone"       # one steady note while the doors close
+motor = "inverter"
+wheels = "rubber"          # a hum instead of the clickety-clack of rail joints
+
+[announcements]
+language = "fr"
+welcome = "Bienvenue sur la ligne 1. Ce train est à destination de {direction}."
+next = "{station} ?"       # in Paris the name is simply said twice:
+arrived = "{station}."     # once on the way in, once at the platform
+next_terminus = "{station}, terminus."
+terminus = "{station}. Terminus. Tous les voyageurs sont invités à descendre."
+doors_closing = "Attention à la fermeture des portes !"
+stand_clear = "Éloignez-vous de la bordure du quai, s'il vous plaît."
+
+# --- stations, from west to east ---------------------------------------------
+# distance = metres from the previous station (centre to centre)
+# The colour of a station ("accent") follows the style it had at the time:
+# "Andreu-Motte" and "Ouï-dire" stations have coloured lamp housings and seats,
+# "carrossage" stations are clad in metal panels.
+
+[[stations]]
+name = "La Défense"
+distance = 0
+popularity = 1.8
+platform_length = 138
+notes = "Western terminus since 1992, under the Grande Arche."
+style = { kind = "box", wall = "#E4E1D8", wall_pattern = "panels", ceiling = "#3A3C40", accent = "#FFBE00", seat = "#5B6770" }
+
+[[stations]]
+name = "Esplanade de La Défense"
+distance = 930
+popularity = 0.9
+notes = "Under the water basin of the esplanade; the only island platform of the line."
+style = { kind = "box", wall = "#E9E6DC", wall_pattern = "panels", ceiling = "#34363A", seat = "#5B6770" }
+
+[[stations]]
+name = "Pont de Neuilly"
+distance = 850
+popularity = 1.0
+platform_length = 105
+notes = "The line crosses the Seine in daylight just west of here. Terminus until 1992."
+style = { accent = "#2E8B57", seat = "#2E8B57" }
+
+[[stations]]
+name = "Les Sablons"
+distance = 960
+popularity = 0.8
+platform_length = 105
+notes = "For the Jardin d'Acclimatation. Green metal cladding."
+style = { wall = "#EDE8D8", wall_pattern = "panels", accent = "#2E8B57", seat = "#2E8B57" }
+
+[[stations]]
+name = "Porte Maillot"
+distance = 790
+popularity = 1.2
+platform_length = 105
+notes = "Rebuilt further west in 1936 with long platforms; for the Palais des Congrès."
+
+[[stations]]
+name = "Argentine"
+distance = 665
+popularity = 0.8
+notes = "Blue metal cladding."
+style = { wall = "#EDE8D8", wall_pattern = "panels", accent = "#2A5CAA", seat = "#2A5CAA" }
+
+[[stations]]
+name = "Charles de Gaulle – Étoile"
+distance = 425
+popularity = 1.6
+notes = "Under the Arc de Triomphe. Orange tiles of the 'Mouton-Duvernet' style."
+style = { accent = "#E8792B", seat = "#E8792B" }
+
+[[stations]]
+name = "George V"
+distance = 480
+popularity = 0.9
+notes = "White metal cladding."
+style = { wall = "#EDE8D8", wall_pattern = "panels", seat = "#F4F1E8" }
+
+[[stations]]
+name = "Franklin D. Roosevelt"
+distance = 580
+popularity = 1.4
+notes = "Lit glass pictures ('gemmaux') in aluminium cases instead of adverts."
+style = { mural = "geometric", seat = "#8A8D91" }
+
+[[stations]]
+name = "Champs-Élysées – Clemenceau"
+distance = 550
+popularity = 1.0
+notes = "For the Grand Palais. A flat metal ceiling; yellow metal cladding."
+style = { kind = "box", wall = "#EDE8D8", wall_pattern = "panels", ceiling = "#55595E", accent = "#F2C200", seat = "#F2C200" }
+
+[[stations]]
+name = "Concorde"
+distance = 800
+popularity = 1.5
+notes = "A flat metal ceiling; pink 'Andreu-Motte' style."
+style = { kind = "box", ceiling = "#55595E", accent = "#D8235F", seat = "#D8235F" }
+
+[[stations]]
+name = "Tuileries"
+distance = 425
+popularity = 0.8
+notes = "A flat metal ceiling. Since 2000 pictures of every decade of the métro's century."
+style = { kind = "box", ceiling = "#55595E", mural = "photo", seat = "#2E8B57" }
+
+[[stations]]
+name = "Palais Royal – Musée du Louvre"
+distance = 495
+popularity = 1.5
+notes = "A flat metal ceiling; violet 'Andreu-Motte' style."
+style = { kind = "box", ceiling = "#55595E", accent = "#6A3FA0", seat = "#6A3FA0" }
+
+[[stations]]
+name = "Louvre – Rivoli"
+distance = 365
+popularity = 1.0
+notes = "Pale stone walls with copies of works from the museum - and no adverts."
+style = { kind = "box", wall = "#D9C7A3", wall_pattern = "stone", ceiling = "#2E2B27", mural = "niches", seat = "#6B5B45" }
+
+[[stations]]
+name = "Châtelet"
+distance = 460
+popularity = 2.0
+notes = "The busiest interchange of the network; yellow."
+style = { accent = "#F2C200", seat = "#F2C200" }
+
+[[stations]]
+name = "Hôtel de Ville"
+distance = 550
+popularity = 1.4
+platform_length = 105
+notes = "A flat metal ceiling; the blue and red of the city, and no adverts."
+style = { kind = "box", ceiling = "#55595E", accent = "#1F4FA3", seat = "#D2222D", mural = "photo" }
+
+[[stations]]
+name = "Saint-Paul"
+distance = 625
+popularity = 1.0
+notes = "For the Marais."
+style = { seat = "#2E8B57" }
+
+[[stations]]
+name = "Bastille"
+distance = 775
+popularity = 1.6
+notes = "Partly in the open air above the Canal Saint-Martin, in the sharpest curve of the line. A long fresco of the Revolution covers the wall."
+style = { kind = "surface", wall = "#EDE8D8", wall_pattern = "tiles", column = "#6E7479", trim = "#1F4FA3", mural = "geometric", seat = "#1F4FA3" }
+
+[[stations]]
+name = "Gare de Lyon"
+distance = 865
+popularity = 1.8
+notes = "A wide station under a flat ceiling."
+style = { kind = "box", ceiling = "#55595E", seat = "#5B6770" }
+
+[[stations]]
+name = "Reuilly – Diderot"
+distance = 850
+popularity = 0.9
+notes = "Orange."
+style = { accent = "#F07D00", seat = "#F07D00" }
+
+[[stations]]
+name = "Nation"
+distance = 810
+popularity = 1.6
+notes = "Red 'Ouï-dire' style."
+style = { accent = "#D2222D", seat = "#D2222D" }
+
+[[stations]]
+name = "Porte de Vincennes"
+distance = 890
+popularity = 1.0
+notes = "The terminus of 1900. Purple metal cladding."
+style = { wall = "#EDE8D8", wall_pattern = "panels", accent = "#7A4B9A", seat = "#7A4B9A" }
+
+[[stations]]
+name = "Saint-Mandé"
+distance = 790
+popularity = 0.8
+platform_length = 105
+notes = "Yellow metal cladding."
+style = { wall = "#EDE8D8", wall_pattern = "panels", accent = "#F2C200", seat = "#F2C200" }
+
+[[stations]]
+name = "Bérault"
+distance = 780
+popularity = 0.7
+
+[[stations]]
+name = "Château de Vincennes"
+distance = 715
+popularity = 1.3
+notes = "Eastern terminus since 1934."
+style = { accent = "#D2222D", seat = "#D2222D" }
+
+# --- speed restrictions ------------------------------------------------------
+# "at": metres before (negative) and after the middle of the station, written
+# in the direction of the station list above.
+
+[[restrictions]]
+at = "La Défense"
+from = -40
+to = 230
+limit = 30
+note = "points behind the terminus (est.)"
+
+[[restrictions]]
+at = "Bastille"
+from = -150
+to = 110
+limit = 20
+note = "curves of 40 m radius on both sides of the station (the extent is est.)"
+
+[[restrictions]]
+at = "Château de Vincennes"
+from = -220
+to = 40
+limit = 30
+note = "points before the terminus (est.)"
+
+# --- scenery -------------------------------------------------------------------
+# The line leaves the tunnel to cross the Seine on the Pont de Neuilly.
+
+[[scenery]]
+at = "Esplanade de La Défense"
+from = 90
+to = 260
+kind = "surface"
+
+[[scenery]]
+at = "Esplanade de La Défense"
+from = 260
+to = 470
+kind = "bridge"
+
+[[scenery]]
+at = "Esplanade de La Défense"
+from = 470
+to = 565
+kind = "surface"

@@ -19,7 +19,7 @@ HEX_COLOUR = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 
 def test_the_game_ships_with_real_lines():
-    assert {"budapest_m1", "budapest_m2"} <= set(LINE_IDS)
+    assert {"budapest_m1", "budapest_m2", "paris_m1"} <= set(LINE_IDS)
 
 
 @pytest.mark.parametrize("line_id", LINE_IDS)
@@ -148,6 +148,70 @@ class TestBudapest:
         assert m1.station_named("Opera").style["column"] == "#4A2C1D"
         assert m1.station_named("Deák Ferenc tér").style["kind"] == "box"
         assert m1.station_named("Oktogon").style == {}, "the standard look of the line"
+
+
+class TestParis:
+    def test_line_1(self):
+        line = load_line("paris_m1")
+        names = [station.name for station in line.stations]
+        assert len(names) == 25
+        assert (names[0], names[6], names[-1]) == (
+            "La Défense",
+            "Charles de Gaulle – Étoile",
+            "Château de Vincennes",
+        )
+        assert line.terminus.position - line.origin.position == pytest.approx(16400, abs=150)
+        assert line.train.id == "mp89" and line.train.length == pytest.approx(90.3, abs=0.1)
+        assert line.train.style["tyres"] is True, "the trains of line 1 run on rubber tyres"
+        assert line.style["power"] == "guide_bar"
+        assert (line.color, line.speed_limit_kmh) == ("#FFBE00", 70)
+
+    def test_the_trip_takes_about_as_long_as_the_real_one(self):
+        minutes = build_timetable(load_line("paris_m1")).duration / 60.0
+        assert 33 <= minutes <= 42, "the real trains needed about 35 minutes"
+
+    def test_the_sharp_curves_at_bastille(self):
+        line = load_line("paris_m1")
+        bastille = line.station_named("Bastille")
+        assert line.speed_limit_kmh_at(bastille.center) == 20
+        assert line.speed_limit_kmh_at(bastille.center - 400) == 70
+        assert bastille.style["kind"] == "surface", "the station is in the open air"
+        back = load_line("paris_m1", reverse=True)
+        assert back.speed_limit_kmh_at(back.station_named("Bastille").center) == 20
+
+    def test_the_line_crosses_the_seine_in_daylight(self):
+        line = load_line("paris_m1")
+        esplanade = line.station_named("Esplanade de La Défense")
+        neuilly = line.station_named("Pont de Neuilly")
+        kinds = [line.scenery_at(esplanade.center + metres) for metres in (0, 150, 350, 520, 700)]
+        assert kinds == ["tunnel", "surface", "bridge", "surface", "tunnel"]
+        assert line.scenery_at(neuilly.center) == "tunnel"
+        back = load_line("paris_m1", reverse=True)
+        bridge = [zone for zone in back.scenery if zone.kind == "bridge"]
+        assert len(bridge) == 1 and bridge[0].end - bridge[0].start == pytest.approx(210)
+        ends = (
+            back.station_named("Pont de Neuilly"),
+            back.station_named("Esplanade de La Défense"),
+        )
+        assert ends[0].center < bridge[0].start < bridge[0].end < ends[1].center
+
+    def test_french_announcements(self):
+        line = load_line("paris_m1")
+        assert line.announcement("next", line.station_named("Concorde")) == "Concorde ?"
+        assert line.announcement("arrived", line.station_named("Concorde")) == "Concorde."
+        assert line.announcement("welcome").endswith("à destination de Château de Vincennes.")
+        assert "fermeture des portes" in line.announcement("doors_closing")
+        back = load_line("paris_m1", reverse=True)
+        assert back.announcement("next_terminus", back.terminus) == "La Défense, terminus."
+
+    def test_stations_keep_their_own_look(self):
+        line = load_line("paris_m1")
+        assert (line.style["kind"], line.style["sign"]) == ("vault", "paris")
+        assert line.station_named("Concorde").style["kind"] == "box", "a flat metal ceiling"
+        assert line.station_named("Louvre – Rivoli").style["mural"] == "niches"
+        assert line.station_named("Bérault").style == {}, "the standard look of the line"
+        accents = {station.style.get("accent") for station in line.stations} - {None}
+        assert len(accents) >= 8, "the stations can be told apart by their colours"
 
 
 class TestHungarianArticles:

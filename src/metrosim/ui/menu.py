@@ -133,6 +133,8 @@ class MenuScene(Scene):
     def line_text(self) -> str:
         data = self.lines[self.options.line]
         name = str(data.get("name", self.options.line))
+        if name.isdigit():
+            name = f"line {name}"
         city = str(data.get("city", ""))
         return f"{city} {name}" if city else name
 
