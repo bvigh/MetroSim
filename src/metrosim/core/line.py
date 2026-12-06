@@ -131,6 +131,40 @@ class SpeedZone:
     note: str = ""
 
 
+@dataclass(frozen=True)
+class SceneryZone:
+    """A stretch of the line that does not look like an ordinary tunnel.
+
+    ``kind`` is ``"surface"`` (open air), ``"bridge"`` or ``"tunnel"``.
+    """
+
+    start: float
+    end: float
+    kind: str = "surface"
+
+
+#: Hungarian vowels: station names starting with one of these take "az".
+_HUNGARIAN_VOWELS = "aáeéiíoóöőuúüű"
+
+
+def definite_article(name: str, language: str) -> str:
+    """The definite article that goes in front of a station name.
+
+    Only Hungarian needs one: ``"a"`` or ``"az"`` (``"az Astoria"``,
+    ``"a Deák Ferenc tér"``).  For every other language it is empty.
+    """
+    if language != "hu" or not name:
+        return ""
+    return "az" if name[0].lower() in _HUNGARIAN_VOWELS else "a"
+
+
+class _Placeholders(dict):
+    """Leaves unknown ``{placeholders}`` in a text as they are."""
+
+    def __missing__(self, key: str) -> str:
+        return "{" + key + "}"
+
+
 class Line:
     """A line as driven in one direction, from ``stations[0]`` to ``stations[-1]``."""
 
@@ -166,6 +200,12 @@ class Line:
         self.theme = theme
         self.start_time = start_time
         self.meta = meta or {}
+        #: Stretches in the open air and the like (everything else is tunnel).
+        self.scenery: list[SceneryZone] = []
+        #: Hints for the renderer that apply to the whole line (colours ...).
+        self.style: dict = {}
+        #: Texts of the public announcements, see :meth:`announcement`.
+        self.announcements: dict = {}
         self.length = stations[-1].platform_end + TAIL
 
     # --------------------------------------------------------------- stations
@@ -205,6 +245,41 @@ class Line:
             if station.position >= x:
                 return station
         return None
+
+    # ------------------------------------------------- scenery, announcements
+    def scenery_at(self, x: float) -> str:
+        """What the surroundings look like at ``x``: ``"tunnel"``, ``"surface"`` ..."""
+        for zone in self.scenery:
+            if zone.start <= x < zone.end:
+                return zone.kind
+        return "tunnel"
+
+    def announcement(self, kind: str, station: Station | None = None) -> str:
+        """The text of a public announcement in the language of the line.
+
+        ``kind`` is the name of an entry in the ``[announcements]`` table of
+        the line file: ``"next"``, ``"arrived"``, ``"doors_closing"`` ...
+        Returns ``""`` if the line has no such announcement.
+
+        Inside the texts ``{station}`` and ``{direction}`` stand for the
+        station and for the end of the line; ``{the_station}`` and
+        ``{The_station}`` add the article where the language needs one.
+        """
+        template = self.announcements.get(kind, "")
+        if not template:
+            return ""
+        language = self.announcements.get("language", "")
+        words = _Placeholders(line=self.name)
+        for key, name in (
+            ("station", station.name if station is not None else ""),
+            ("direction", self.direction_name),
+        ):
+            article = definite_article(name, language)
+            with_article = f"{article} {name}".strip()
+            words[key] = name
+            words[f"the_{key}"] = with_article
+            words[f"The_{key}"] = with_article[:1].upper() + with_article[1:]
+        return template.format_map(words)
 
     # ----------------------------------------------------------- speed limits
     def speed_limit_kmh_at(self, x: float) -> float:
@@ -357,7 +432,10 @@ def build_line(
         },
     )
     line.zones = _build_zones(data.get("restrictions", []), line, reverse)
+    line.scenery = _build_scenery(data.get("scenery", []), line, reverse)
     line.signals = _build_signals(line, float(data.get("signal_spacing", 320.0)))
+    line.style = dict(data.get("style", {}))
+    line.announcements = dict(data.get("announcements", {}))
     return line
 
 
@@ -397,37 +475,52 @@ def _check_spacing(stations: list[Station]) -> None:
             )
 
 
-def _build_zones(restrictions: list[dict], line: Line, reverse: bool) -> list[SpeedZone]:
-    """Turn the ``[[restrictions]]`` of a line file into speed zones.
+def _span(entry: dict, line: Line, reverse: bool) -> tuple[float, float] | None:
+    """Where a ``[[restrictions]]`` or ``[[scenery]]`` entry is, in metres.
 
     Two forms are understood::
 
-        { between = ["A", "B"], limit = 40 }            # all the way from A to B
-        { at = "A", from = -150, to = 60, limit = 30 }  # metres around A's centre
+        { between = ["A", "B"], ... }            # all the way from A to B
+        { at = "A", from = -150, to = 60, ... }  # metres around the middle of A
+
+    ``from`` and ``to`` are measured in the direction the line file is
+    written in; when the line is driven backwards they are mirrored.
+    Returns ``None`` if a station is outside the part of the line being driven.
     """
+    try:
+        if "between" in entry:
+            first, second = (line.station_named(name) for name in entry["between"])
+            if first.index > second.index:
+                first, second = second, first
+            return first.platform_end, second.platform_start
+        station = line.station_named(entry["at"])
+    except KeyError:
+        return None
+    before = float(entry.get("from", -station.platform_length / 2))
+    after = float(entry.get("to", station.platform_length / 2))
+    if reverse:
+        before, after = -after, -before
+    return station.center + before, station.center + after
+
+
+def _build_zones(restrictions: list[dict], line: Line, reverse: bool) -> list[SpeedZone]:
+    """Turn the ``[[restrictions]]`` of a line file into speed zones."""
     zones: list[SpeedZone] = []
     for entry in restrictions:
-        limit = float(entry["limit"])
-        note = entry.get("note", "")
-        try:
-            if "between" in entry:
-                first, second = (line.station_named(name) for name in entry["between"])
-                if first.index > second.index:
-                    first, second = second, first
-                zones.append(SpeedZone(first.platform_end, second.platform_start, limit, note))
-            else:
-                station = line.station_named(entry["at"])
-                before = float(entry.get("from", -station.platform_length / 2))
-                after = float(entry.get("to", station.platform_length / 2))
-                if reverse:
-                    before, after = -after, -before
-                zones.append(
-                    SpeedZone(station.center + before, station.center + after, limit, note)
-                )
-        except KeyError:
-            # The station is outside the part of the line being driven.
-            continue
+        span = _span(entry, line, reverse)
+        if span is not None:
+            zones.append(SpeedZone(span[0], span[1], float(entry["limit"]), entry.get("note", "")))
     return zones
+
+
+def _build_scenery(scenery: list[dict], line: Line, reverse: bool) -> list[SceneryZone]:
+    """Turn the ``[[scenery]]`` of a line file into scenery zones."""
+    zones: list[SceneryZone] = []
+    for entry in scenery:
+        span = _span(entry, line, reverse)
+        if span is not None:
+            zones.append(SceneryZone(span[0], span[1], entry.get("kind", "surface")))
+    return sorted(zones, key=lambda zone: zone.start)
 
 
 def _build_signals(line: Line, spacing: float) -> list[Signal]:

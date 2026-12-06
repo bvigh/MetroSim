@@ -1,0 +1,107 @@
+# Train types.
+#
+# Every table is one type of train; lines refer to it with  train = "<table name>".
+# All settings are optional except "name"; see TrainSpec in metrosim/core/train.py
+# for the full list and the defaults.
+#
+#   cars, car_length      number of cars and the length of one car (metres)
+#   doors_per_car         passenger doors on one side of one car
+#   max_acceleration      at full traction, m/s²       (comfort_acceleration: no complaints below)
+#   max_brake             at full service brake, m/s²  (comfort_brake: no complaints below)
+#   base_speed_kmh        above this speed traction gets weaker (constant power)
+#   style                 colours and shape for the renderer
+#
+# Numbers marked (est.) are estimates chosen for good gameplay, the others
+# come from the operators' published data sheets.  See docs/lines.md.
+
+# ---------------------------------------------------------------- Budapest M1
+# The yellow articulated unit of the Millennium Underground: one train is a
+# single three-section vehicle, 29.56 m long, with a floor only 47 cm above
+# the rails.  4 x 66 kW motors, 60 km/h top speed.
+[ganz_mfav]
+name = "Ganz csuklós (MFAV)"
+cars = 3                  # the three sections of the articulated unit
+car_length = 9.85         # 29.56 m in total
+cab_length = 1.6
+doors_per_car = 2
+capacity = 190
+max_speed_kmh = 60
+max_acceleration = 1.0
+max_brake = 1.2           # (est.) published: 1.3 m/s² maximum with the air brake
+emergency_brake = 1.6     # (est.)
+base_speed_kmh = 32       # (est.) 264 kW rated, more for a short time; about 50 t
+jerk = 0.9                # (est.)
+comfort_acceleration = 0.9
+comfort_brake = 1.0
+traction_notches = 4
+brake_notches = 4
+
+[ganz_mfav.style]
+shape = "low"             # low-floor historic stock: small, boxy, single headlight cluster
+body = "#EFA00B"          # RAL 1007 daffodil yellow
+roof = "#3B3B3B"
+skirt = "#2B2B2B"
+window = "#27323A"
+window_frame = "#2B2B2B"
+door = "#EFA00B"
+front = "#EFA00B"
+number = "#1A1A1A"
+interior = "#E9E4D8"
+height = 2.6
+floor_height = 0.47
+
+# ---------------------------------------------------------------- Budapest M2
+# Alstom Metropolis AM5-M2: five cars with open gangways, 100.16 m long.
+[alstom_am5_m2]
+name = "Alstom Metropolis AM5-M2"
+cars = 5
+car_length = 20.03        # 100.16 m in total
+cab_length = 2.3
+doors_per_car = 4
+capacity = 1020
+max_speed_kmh = 80        # designed for 90, runs at 70 in service
+max_acceleration = 1.15   # published: 1.13 m/s²
+max_brake = 1.3           # (est.)
+emergency_brake = 1.9
+base_speed_kmh = 42       # (est.) 16 x 150 kW rated; about 200 t
+jerk = 1.1                # (est.)
+comfort_acceleration = 1.05
+comfort_brake = 1.1
+traction_notches = 4
+brake_notches = 5
+
+[alstom_am5_m2.style]
+shape = "modern"          # flat sides, rounded black front mask
+body = "#F3F3EF"
+roof = "#C9CBCB"
+skirt = "#23262A"
+window = "#141A1F"
+window_band = "#141414"   # one continuous black band that takes in the upper door halves
+door = "#F3F3EF"
+front = "#141414"
+display = "#FFB000"       # amber LED destination display
+interior = "#EDE7D9"
+seat = "#B5202E"
+height = 3.7
+floor_height = 1.14
+
+# -------------------------------------------------------------------- generic
+# Used by made-up lines and as a starting point for your own.
+[generic_metro]
+name = "Metro train"
+cars = 4
+car_length = 18.0
+doors_per_car = 3
+capacity = 640
+
+[generic_metro.style]
+shape = "modern"
+body = "#D8DDE2"
+roof = "#9AA3AB"
+skirt = "#2A2E33"
+window = "#1B2733"
+door = "#C3CAD1"
+stripe = "#2E77BB"
+front = "#D8DDE2"
+height = 3.6
+floor_height = 1.1

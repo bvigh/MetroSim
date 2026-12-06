@@ -409,6 +409,8 @@ class Stage:
         self.messages: list[RadioMessage] = []
         #: Every radio message of this run, oldest first.
         self.message_log: list[RadioMessage] = []
+        #: The public announcement that is being made right now (or ``None``).
+        self.announcement: RadioMessage | None = None
         self.objective: Objective | None = None
         #: A speed the speedometer should highlight: ``(kmh, label)``.
         self.speed_marker: tuple[float, str] | None = None
@@ -524,3 +526,8 @@ class Stage:
             self.messages[0].age += dt
             if self.messages[0].expired:
                 self.messages.pop(0)
+
+        if self.announcement is not None:
+            self.announcement.age += dt
+            if self.announcement.expired:
+                self.announcement = None

@@ -60,6 +60,7 @@ class TestBuiltInExamples:
     def test_all_examples_load(self, game):
         extensions = game.extensions.load_builtin()
         assert [extension.name for extension in extensions] == [
+            "announcements",
             "bomb_on_train",
             "fire_at_station",
             "hungry_cat",
@@ -86,6 +87,10 @@ class TestBuiltInExamples:
             assert scenario.description, scenario
             assert scenario.trigger in ("station", "departure", "tunnel"), scenario
             assert (sys.modules[scenario.__module__].__doc__ or "").startswith("Scenario:")
+
+    def test_every_example_starts_with_an_explanation(self, game):
+        for extension in game.extensions.load_builtin():
+            assert len((extension.module.__doc__ or "").strip()) > 80, extension.name
 
     def test_only_some(self, game):
         extensions = game.extensions.load_builtin(only=["hungry_cat"])

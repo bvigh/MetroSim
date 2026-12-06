@@ -81,7 +81,7 @@ class Game:
 
     **Things to do**
 
-    ``game.say()``, ``game.radio()``, ``game.dialog()``, ``game.ask_button()``,
+    ``game.say()``, ``game.radio()``, ``game.announce()``, ``game.dialog()``, ``game.ask_button()``,
     ``game.objective()``, ``game.spawn()``, ``game.effect()``, ``game.sound()``,
     ``game.after()``, ``game.every()``, ``game.on()``, ``game.hold_train()`` ...
     """
@@ -250,6 +250,19 @@ class Game:
         """Show a message from the control centre (or anybody else) on the cab radio."""
         message = self.stage.add_message(RadioMessage(text, speaker, duration))
         self.events.emit("radio_message", text=text, speaker=speaker)
+        return message
+
+    def announce(self, text: str, duration: float | None = None) -> RadioMessage | None:
+        """Make an announcement over the loudspeakers of the train.
+
+        An empty text is ignored, so this is safe to combine with
+        ``game.line.announcement(...)`` on lines that have no such text.
+        """
+        if not text:
+            return None
+        message = RadioMessage(text, "Announcement", duration)
+        self.stage.announcement = message
+        self.events.emit("announcement", text=text)
         return message
 
     def dialog(

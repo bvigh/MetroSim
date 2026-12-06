@@ -82,6 +82,9 @@ def make_line(
 def make_game(
     line: Line | str | None = None,
     *,
+    reverse: bool = False,
+    start: str | int | None = None,
+    end: str | int | None = None,
     seed: int = 1,
     level: str = "off",
     scenarios: list[type[Scenario]] | tuple[type[Scenario], ...] = (),
@@ -95,6 +98,9 @@ def make_game(
     ``line``
         A :class:`Line`, the name of a line that ships with the game
         (``"budapest_m2"``) or nothing for a small test line.
+    ``reverse`` / ``start`` / ``end``
+        For a line that ships with the game: drive it in the other
+        direction, or only from one station to another.
     ``level``
         How often random scenarios start: ``"off"`` (default), ``"calm"``,
         ``"normal"`` or ``"chaos"``.
@@ -111,7 +117,7 @@ def make_game(
     if line is None:
         line = make_line()
     elif isinstance(line, str):
-        line = load_line(line)
+        line = load_line(line, reverse=reverse, start=start, end=end)
     game = Game(Simulation(line, seed=seed), level=level)
     game.strict = strict
     manager = ExtensionManager(game)

@@ -1,0 +1,174 @@
+# Budapest metro line M2 (the red, east-west line).
+#
+# Station distances were measured along the track geometry in OpenStreetMap
+# (both directions averaged, accuracy about +/- 30 m); the two marked "BKV"
+# are the operator's published shortest and longest sections.  The station
+# looks follow the 2004-2007 renovation.  Speed restrictions marked (est.)
+# are plausible guesses - BKV does not publish them.  See docs/lines.md.
+
+id = "budapest_m2"
+name = "M2"
+long_name = "M2 - kelet-nyugati metró"
+city = "Budapest"
+country = "Hungary"
+description = "The red east-west line: deep under the Danube and the city centre, in daylight at the eastern end."
+era = "since 2013: Alstom Metropolis trains"
+color = "#E41F18"
+text_color = "#FFFFFF"
+theme = "budapest_m2"
+train = "alstom_am5_m2"
+speed_limit = 70
+start_time = "07:42"
+dwell = 25
+min_dwell = 12
+platform_length = 120
+signal_spacing = 320
+demand = 1.0
+sources = [
+    "https://www.openstreetmap.org/relation/4121431",
+    "https://hu.wikipedia.org/wiki/M2-es_metróvonal",
+    "https://www.metros.hu/",
+    "https://www.urbanrail.net/eu/hu/budapest/budapest-line2.htm",
+    "https://www.bkv.hu/hu/jarmuveink/metro/alstom-metropolis-m2",
+]
+
+[style]
+wall = "#F2F0EA"          # white enamelled steel panels
+band = "#CA161C"          # the red band with the station name in white
+band_text = "#FFFFFF"
+sign = "band"
+exit_sign = "#F26A1B"     # orange illuminated "Kijárat / Exit" boxes
+tunnel = "#17181B"
+
+[announcements]
+language = "hu"
+welcome = "Üdvözöljük utasainkat! Ez az M2-es metró {the_direction} felé."
+next = "{The_station} következik."
+next_terminus = "{The_station}, végállomás következik."
+arrived = "{station}."
+terminus = "{station}, végállomás. Kérjük, szíveskedjenek elhagyni a vonatot. Viszontlátásra!"
+doors_closing = "Kérem, vigyázzanak, az ajtók záródnak!"
+stand_clear = "Kérem, hagyja el a biztonsági sávot!"
+
+# --- stations, from west to east -------------------------------------------
+# distance = metres from the previous station (stop to stop)
+
+[[stations]]
+name = "Déli pályaudvar"
+distance = 0
+popularity = 1.2
+notes = "Western terminus under the Southern Railway Station."
+style = { kind = "vault", ceiling = "#ECEBE6", column = "#8C8279", floor = "#8A4B3A", floor_stripe = "#E6DCC3", mural = "geometric" }
+
+[[stations]]
+name = "Széll Kálmán tér"
+distance = 864
+popularity = 1.5
+notes = "The deepest station of the network (38 m)."
+style = { kind = "vault", ceiling = "#ECEBE6", column = "#EFEBE0", floor = "#CDBFA4", floor_stripe = "#7A5C45" }
+
+[[stations]]
+name = "Batthyány tér"
+distance = 940
+popularity = 1.2
+notes = "Change for the H5 suburban railway. Wide column station."
+style = { kind = "columns", ceiling = "#EDE6D2", column = "#F0EEE8", trim = "#4A4D52", floor = "#55585C", mural = "photo" }
+
+[[stations]]
+name = "Kossuth Lajos tér"
+distance = 598   # BKV: the shortest section of the line, under the Danube
+popularity = 0.8
+notes = "At the Parliament. The line dives under the Danube here."
+style = { kind = "columns", ceiling = "#EDE6D2", column = "#F0EEE8", trim = "#CA161C", floor = "#D9BFAE" }
+
+[[stations]]
+name = "Deák Ferenc tér"
+distance = 1154
+popularity = 1.8
+notes = "The hub of the network: change for M1 and M3."
+style = { kind = "vault", wall = "#D9C08A", wall_pattern = "stone", ceiling = "#3A3632", floor = "#8C8F93", mural = "photo" }
+
+[[stations]]
+name = "Astoria"
+distance = 867
+popularity = 1.1
+notes = "The first of the 'Budapest type' column stations."
+style = { kind = "columns", wall = "#D4CDBE", wall_pattern = "stone", ceiling = "#E4DAC2", column = "#D4CDBE", floor = "#C9CBCC", floor_stripe = "#55585C" }
+
+[[stations]]
+name = "Blaha Lujza tér"
+distance = 635
+popularity = 1.4
+style = { kind = "vault", ceiling = "#4A433C", column = "#F0EEE8", trim = "#CA161C", floor = "#CFC9BC", mural = "photo" }
+
+[[stations]]
+name = "Keleti pályaudvar"
+distance = 1005
+popularity = 1.6
+notes = "The Eastern Railway Station; change for M4."
+style = { kind = "vault", ceiling = "#F0EEE8", column = "#F0EEE8", floor = "#8A4B3A", floor_stripe = "#E6DCC3", mural = "photo" }
+
+[[stations]]
+name = "Puskás Ferenc Stadion"
+distance = 1775  # BKV: the longest section of the line
+popularity = 0.9
+notes = "A shallow cut-and-cover station with four tracks."
+style = { kind = "box", wall = "#D8CBAE", wall_pattern = "stone", ceiling = "#2E2C2A", column = "#D8CBAE", floor = "#9A9DA0" }
+
+[[stations]]
+name = "Pillangó utca"
+distance = 1079
+popularity = 0.5
+notes = "Open-air station; the only one where the doors open on the right."
+style = { kind = "surface", wall_pattern = "glass", column = "#8E9499", floor = "#A9ABAD", trim = "#CA161C" }
+
+[[stations]]
+name = "Örs vezér tere"
+distance = 1127
+popularity = 1.5
+notes = "Eastern terminus in the open air; change for the H8 and H9 suburban railways."
+style = { kind = "surface", wall = "#E7DFC9", wall_pattern = "stone", column = "#8E9499", floor = "#A9ABAD", trim = "#1E1E1E" }
+
+# --- speed restrictions ------------------------------------------------------
+# "at": metres before (negative) and after the middle of the station, written
+# in the direction of the station list above.
+
+[[restrictions]]
+at = "Déli pályaudvar"
+from = -60
+to = 260
+limit = 50
+note = "points at the terminus (est.)"
+
+[[restrictions]]
+at = "Puskás Ferenc Stadion"
+from = 180
+to = 560
+limit = 60
+note = "reverse curves of 250-300 m radius (est.)"
+
+[[restrictions]]
+at = "Örs vezér tere"
+from = -340
+to = 60
+limit = 40
+note = "crossover before the stub terminus (est.)"
+
+# --- scenery -----------------------------------------------------------------
+# Everything is tunnel unless it is listed here.
+
+[[scenery]]
+at = "Pillangó utca"
+from = -420
+to = 60
+kind = "surface"
+
+[[scenery]]
+between = ["Pillangó utca", "Örs vezér tere"]
+kind = "surface"
+
+[[scenery]]
+at = "Örs vezér tere"
+from = -60
+to = 110
+kind = "surface"
