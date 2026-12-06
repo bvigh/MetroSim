@@ -164,6 +164,25 @@ class TestEngineWithSoundCard:
         engine.close()
         pygame.mixer.quit()
 
+    def test_the_sound_card_runs_at_the_speed_of_the_synthesiser(self, engine):
+        import pygame
+
+        assert pygame.mixer.get_init() == (synth.RATE, -16, 2)
+        horn = engine._load("horn")
+        assert horn.get_length() == pytest.approx(len(synth.make("horn")) / synth.RATE, abs=0.01)
+
+    def test_a_sound_card_opened_at_another_speed_is_opened_again(self):
+        import pygame
+
+        pygame.mixer.quit()
+        pygame.mixer.init(44100, -16, 2)
+        engine = AudioEngine()
+        try:
+            assert engine.enabled and pygame.mixer.get_init()[0] == synth.RATE
+        finally:
+            engine.close()
+            pygame.mixer.quit()
+
     def test_one_shot_sounds(self, engine):
         assert engine.play("horn") is True
         assert engine.play("vuvuzela") is False, "unknown names are ignored"

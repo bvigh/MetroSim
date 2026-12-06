@@ -329,8 +329,13 @@ class Bindings:
         self.use_joystick(name)
 
     def to_dict(self) -> dict:
+        """What the player has changed - in a form that fits into the settings file."""
         return {
-            "keys": {action: list(keys) for action, keys in self.keys.items()},
+            "keys": {
+                action: list(keys)
+                for action, keys in self.keys.items()
+                if keys != DEFAULT_KEYS.get(action)
+            },
             "joystick_buttons": self.custom_buttons,
             "joystick_axes": self.custom_axes,
         }

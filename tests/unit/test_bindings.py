@@ -150,6 +150,12 @@ class TestBindings:
         bindings.use_joystick("Another stick")
         assert bindings.profile.lever_axis == AxisBinding(axis=3, invert=False, deadzone=0.2)
 
+    def test_only_changes_are_stored(self):
+        bindings = Bindings()
+        assert bindings.to_dict() == {"keys": {}, "joystick_buttons": {}, "joystick_axes": {}}
+        bindings.bind_key("horn", "o")
+        assert bindings.to_dict()["keys"] == {"horn": ["o"], "doors_open": []}
+
     def test_everything_survives_the_settings_file(self):
         bindings = Bindings()
         bindings.use_joystick(HOTAS)

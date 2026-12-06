@@ -462,6 +462,76 @@ class TestJoystickInTheCab:
         assert scene.overlay is None
 
 
+class TestWindow:
+    def test_the_sound_card_is_opened_for_the_synthesiser(self, start):
+        from metrosim.audio import synth
+
+        app = start(mute=False)
+        if not app.audio.enabled:
+            pytest.skip("no sound device, not even a dummy one")
+        assert pygame.mixer.get_init() == (synth.RATE, -16, 2)
+
+    def test_mute_leaves_the_sound_card_alone(self, start):
+        app = start()
+        assert app.audio.enabled is False and pygame.mixer.get_init() is None
+
+    def test_full_screen_falls_back_to_a_new_window(self, start, monkeypatch):
+        app = start()
+        app.headless = False  # pretend there is a real window
+        asked = []
+
+        def refuse():
+            raise pygame.error("That operation is not supported")
+
+        def new_window(size, flags=0):
+            asked.append(bool(flags & pygame.FULLSCREEN))
+            return pygame.Surface(size)
+
+        monkeypatch.setattr(pygame.display, "toggle_fullscreen", refuse)
+        monkeypatch.setattr(pygame.display, "set_mode", new_window)
+        app.toggle_fullscreen()
+        assert app.settings.fullscreen is True
+        app.toggle_fullscreen()
+        assert app.settings.fullscreen is False
+        assert asked == [True, False]
+        app.headless = True
+
+    def test_full_screen_that_is_impossible_is_only_reported(self, start, monkeypatch):
+        app = start()
+        app.headless = False
+
+        def refuse(*arguments):
+            raise pygame.error("no")
+
+        monkeypatch.setattr(pygame.display, "toggle_fullscreen", refuse)
+        monkeypatch.setattr(pygame.display, "set_mode", refuse)
+        app.toggle_fullscreen()
+        assert app.settings.fullscreen is False and "not possible" in app.notice
+        app.headless = True
+
+    def test_a_notice_disappears_again(self, start):
+        app = start()
+        app.say("Hello", seconds=0.1)
+        app.run_frames(3)
+        assert app._notice_left > 0
+        app.run_frames(10)
+        assert app._notice_left <= 0
+
+    def test_settings_are_saved_when_the_game_ends(self, tmp_path, monkeypatch):
+        from metrosim.config import Settings
+        from metrosim.ui.app import App, AppOptions
+
+        monkeypatch.chdir(tmp_path)
+        app = App(AppOptions(headless=True, mute=True))
+        app.bindings.bind_key("horn", "q")
+        app.settings.volume = 0.4
+        app.run_frames(2)
+        app.shutdown()
+        saved = Settings.load()
+        assert saved.volume == 0.4
+        assert saved.bindings["keys"] == {"horn": ["q"]}
+
+
 def test_key_events_reach_the_scene_through_the_event_queue(start):
     app = start(**FIRST_HOP)
     pygame.event.post(key_down(pygame.K_o))

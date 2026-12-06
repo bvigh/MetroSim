@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pygame
 
+from ..audio import synth
 from ..audio.engine import AudioEngine
 from ..config import Settings, config_dir
 from ..input.bindings import Bindings
@@ -74,7 +75,11 @@ class App:
         self.settings = Settings() if options.ignore_settings else Settings.load()
         if options.fullscreen is not None:
             self.settings.fullscreen = options.fullscreen
+        # Tell pygame the sound format before it opens the sound card.
+        pygame.mixer.pre_init(synth.RATE, -16, 2, 512, allowedchanges=0)
         pygame.init()
+        if options.mute:
+            pygame.mixer.quit()
         self.headless = options.headless or pygame.display.get_driver() == "dummy"
         flags = 0
         if not self.headless:
@@ -170,10 +175,21 @@ class App:
 
     # ------------------------------------------------------------------ extras
     def toggle_fullscreen(self) -> None:
+        """Switch between a window and the whole screen."""
         if self.headless:
             return
-        pygame.display.toggle_fullscreen()
-        self.settings.fullscreen = not self.settings.fullscreen
+        wanted = not self.settings.fullscreen
+        try:
+            pygame.display.toggle_fullscreen()
+        except pygame.error:
+            # Not every system can switch a window that is open: make a new one.
+            flags = pygame.SCALED | pygame.RESIZABLE | (pygame.FULLSCREEN if wanted else 0)
+            try:
+                self.screen = pygame.display.set_mode(SIZE, flags)
+            except pygame.error as error:
+                self.say(f"Full screen is not possible here ({error}).")
+                return
+        self.settings.fullscreen = wanted
 
     def screenshot(self, path: Path | str | None = None) -> Path:
         """Save the picture on the screen as a PNG file and return its path."""

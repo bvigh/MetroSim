@@ -33,6 +33,21 @@ EVENT_SOUNDS = {
 RAIL_LENGTH = 24.0
 
 
+def open_mixer() -> None:
+    """Open the sound card in the format the synthesiser produces.
+
+    ``pygame.init()`` may already have opened it at another speed - the
+    sounds would then play too fast and too high.  In that case it is closed
+    and opened again.
+    """
+    wanted = (synth.RATE, -16, 2)
+    if pygame.mixer.get_init() == wanted:
+        return
+    pygame.mixer.quit()
+    # allowedchanges=0: the sound card must not pick another speed by itself.
+    pygame.mixer.init(*wanted, buffer=512, allowedchanges=0)
+
+
 class AudioEngine:
     """All the sound of one drive."""
 
@@ -53,7 +68,7 @@ class AudioEngine:
         self.played: list[str] = []
         if enabled:
             try:
-                pygame.mixer.init(synth.RATE, -16, 2, 512)
+                open_mixer()
                 pygame.mixer.set_num_channels(24)
                 self.enabled = True
             except pygame.error as error:
