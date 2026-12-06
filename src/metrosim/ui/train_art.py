@@ -110,15 +110,23 @@ class TrainArt:
             bogies = [0.22 if trailing else 0.0, 0.78 if leading else 1.0]
         else:
             bogies = [0.17, 0.83]
+        tyres = bool(spec.style.get("tyres"))
+        if tyres:
+            wheel = px(0.5)  # rubber tyres are bigger than steel wheels
         for share in bogies:
             centre = round(width * share)
             pygame.draw.rect(surface, (34, 36, 40), (centre - px(1.25), y(0.62), px(2.5), px(0.3)))
             for side in (-1, 1):
                 wheel_x = centre + side * px(0.95)
                 pygame.draw.circle(surface, (26, 27, 30), (wheel_x, y(0) - wheel), wheel)
-                pygame.draw.circle(
-                    surface, (92, 94, 98), (wheel_x, y(0) - wheel), max(2, wheel // 3)
-                )
+                hub = wheel * 3 // 5 if tyres else wheel // 3
+                pygame.draw.circle(surface, (92, 94, 98), (wheel_x, y(0) - wheel), max(2, hub))
+                if tyres:
+                    # ... with a grey rim, and a little guide wheel lying flat next to them.
+                    pygame.draw.circle(surface, (40, 42, 46), (wheel_x, y(0) - wheel), hub // 2)
+                    guide = pygame.Rect(0, 0, px(0.5), max(2, px(0.12)))
+                    guide.center = (wheel_x + side * px(0.75), y(0.36))
+                    pygame.draw.rect(surface, (26, 27, 30), guide, border_radius=2)
         # Equipment boxes under the floor.
         for number in range(3):
             start = 0.32 + number * 0.14

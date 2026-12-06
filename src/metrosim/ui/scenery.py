@@ -52,6 +52,13 @@ DEFAULT_STYLE = {
     "power": "third_rail",
 }
 
+#: The far wall of a station is divided into bays of this length, metres ...
+BAY = 9.0
+#: ... and in every bay the middle of the name plaque and the left edge of
+#: the poster are this far from the start of the bay.
+SIGN_AT = 3.4
+POSTER_AT = 6.6
+
 #: Height of the ceiling above the rails for each kind of station, metres.
 CEILING_HEIGHT = {"historic": 2.9, "box": 4.9, "vault": 6.3, "columns": 5.4, "surface": 5.1}
 
@@ -252,7 +259,9 @@ class Scenery:
             low, high = max(span.start, x0) - 1.0, min(span.end, x0 + CHUNK) + 1.0
             if span.kind == "station":
                 paint_station_background(pen, span, low, high)
-            elif span.kind in ("surface", "bridge"):
+            elif span.kind == "bridge":
+                paint_bridge(pen, span, low, high)
+            elif span.kind == "surface":
                 paint_open_air(pen, span, low, high)
             else:
                 paint_tunnel(pen, span, low, high)
@@ -436,10 +445,9 @@ def paint_tunnel(pen: Pen, span: Span, low: float, high: float) -> None:
     paint_track(pen, span, low, high, mix(wall, (70, 62, 54), 0.35), 0.15)
 
 
-def paint_open_air(pen: Pen, span: Span, low: float, high: float) -> None:
-    """A stretch in daylight: sky, houses and trees behind a fence."""
-    g = pen.g
-    horizon = g.y(1.4)
+def paint_sky(pen: Pen, low: float, high: float) -> int:
+    """The sky with a few clouds.  Returns the screen row of the horizon."""
+    horizon = pen.g.y(1.4)
     left, right = pen.x(low), pen.x(high)
     sky = gfx.gradient((8, max(1, horizon)), (118, 176, 226), (214, 232, 244))
     pen.surface.blit(pygame.transform.scale(sky, (max(1, right - left), horizon)), (left, 0))
@@ -449,6 +457,63 @@ def paint_open_air(pen: Pen, span: Span, low: float, high: float) -> None:
             y = 14 + int(hash01(number, 33) * horizon * 0.35)
             for dx, dy, r in ((0, 0, 15), (16, 3, 12), (-15, 4, 11), (6, -7, 11)):
                 pygame.draw.circle(pen.surface, (246, 248, 250), (x + dx, y + dy), r)
+    return horizon
+
+
+def paint_water(pen: Pen, low: float, high: float, top: int, bottom: int, seed: int) -> None:
+    """A river between two screen rows: darker towards the camera, with ripples."""
+    if bottom <= top:
+        return
+    for row in range(top, bottom, 4):
+        colour = mix((112, 152, 176), (62, 100, 130), (row - top) / max(1, bottom - top))
+        pen.rows(colour, low, high, row, min(bottom, row + 4))
+    for number, position in pen.steps(low - 2, high + 2, 1.9):
+        if hash01(number, seed, 1) < 0.55:
+            x = pen.x(position + hash01(number, seed, 3))
+            y = top + 3 + int(hash01(number, seed, 2) * max(1, bottom - top - 6))
+            length = 6 + int(hash01(number, seed, 4) * 16)
+            pygame.draw.line(pen.surface, (164, 196, 212), (x, y), (x + length, y), 1)
+
+
+def paint_bridge(pen: Pen, span: Span, low: float, high: float) -> None:
+    """A bridge over a river: water as far as the other bank, railings, lamp posts."""
+    g = pen.g
+    paint_sky(pen, low, high)
+    shore = g.y(2.3)
+    # The far bank: roofs and a row of trees, small because they are far away.
+    for number, position in pen.steps(low - 20, high + 20, 13.0):
+        height = 9 + int(15 * hash01(number, 45))
+        colour = mix((176, 184, 194), (154, 164, 176), hash01(number, 46))
+        width = g.px(6.0 + 5 * hash01(number, 47))
+        pygame.draw.rect(pen.surface, colour, (pen.x(position), shore - 8 - height, width, height))
+    for number, position in pen.steps(low - 6, high + 6, 2.9):
+        radius = 6 + int(hash01(number, 55) * 6)
+        centre = (pen.x(position + hash01(number, 56)), shore - radius - 1)
+        pygame.draw.circle(pen.surface, (74, 122, 78), centre, radius)
+    pen.rows((92, 124, 86), low, high, shore - 5, shore)
+    paint_water(pen, low, high, shore, g.rail_y - 12, 7)
+    # The railing on the far side of the bridge, and a lamp post now and then.
+    iron = (58, 74, 70)
+    pen.hline(iron, low, high, 1.15, 3)
+    pen.hline(iron, low, high, 0.3, 2)
+    for _number, position in pen.steps(low, high, 0.3):
+        pen.vline(iron, position, 0.3, 1.15)
+    for _number, position in pen.steps(low, high, 3.0):
+        pen.vline(iron, position, 0.1, 1.25, 3)
+    for _number, position in pen.steps(low - 2, high + 2, 24.0, offset=span.start + 12.0):
+        pen.vline(iron, position, 0.1, 5.2, 3)
+        x, y = pen.x(position), g.y(5.2)
+        pygame.draw.rect(pen.surface, iron, (x - 9, y - 2, 20, 3))
+        for side in (-9, 9):
+            pygame.draw.circle(pen.surface, (250, 244, 214), (x + side + 1, y + 5), 5)
+            pygame.draw.circle(pen.surface, iron, (x + side + 1, y + 5), 5, 1)
+    paint_track(pen, span, low, high, (150, 142, 128), 0.8)
+
+
+def paint_open_air(pen: Pen, span: Span, low: float, high: float) -> None:
+    """A stretch in daylight: sky, houses and trees behind a fence."""
+    g = pen.g
+    horizon = paint_sky(pen, low, high)
     # Distant blocks of flats, then trees.
     for number, position in pen.steps(low - 20, high + 20, 17.0):
         tone = hash01(number, 41)
@@ -480,7 +545,22 @@ def paint_trackside(pen: Pen, span: Span, low: float, high: float) -> None:
     """The strip in front of the train where there is no platform."""
     g = pen.g
     top = g.rail_y + 22
-    if span.kind in ("surface", "bridge"):
+    if span.kind == "bridge":
+        # The edge of the deck on its steel girder, the river below.
+        steel = (74, 92, 88)
+        pen.rows((196, 190, 176), low, high, top, top + 6)
+        pen.rows(steel, low, high, top + 6, top + 26)
+        pen.rows(darken(steel, 0.3), low, high, top + 22, top + 26)
+        for _number, position in pen.steps(low, high, 1.5):
+            x = pen.x(position)
+            pygame.draw.line(pen.surface, lighten(steel, 0.2), (x, top + 7), (x, top + 21), 1)
+        paint_water(pen, low, high, top + 26, g.height, 9)
+        # A stone pier every now and then.
+        for _number, position in pen.steps(low - 4, high + 4, 42.0, offset=span.start + 21.0):
+            pen.rows((184, 176, 160), position - 1.6, position + 1.6, top + 26, g.height)
+            pen.rows((150, 142, 128), position + 0.9, position + 1.6, top + 26, g.height)
+        return
+    if span.kind == "surface":
         pen.rows((116, 108, 96), low, high, top, top + 5)
         pen.rows((92, 132, 80), low, high, top + 5, g.height)
         for number, position in pen.steps(low, high, 3.3):
@@ -555,21 +635,32 @@ def paint_wall_pattern(
         pen.hline((96, 104, 112), low, high, bottom + 1.0, 2)
 
 
-def paint_posters(pen: Pen, station: Station, low: float, high: float, bottom: float) -> None:
-    """Advertising posters along the wall (with nothing readable on them)."""
+def paint_posters(
+    pen: Pen,
+    station: Station,
+    low: float,
+    high: float,
+    bottom: float,
+    frame: Colour = (236, 232, 222),
+    at: float = 5.5,
+) -> None:
+    """Advertising posters along the wall (with nothing readable on them).
+
+    ``at`` is where a poster begins in its bay of the wall, metres.
+    """
     palette = [(196, 62, 54), (52, 110, 168), (236, 186, 60), (70, 146, 104), (136, 86, 150)]
-    for number, position in pen.steps(low - 3, high + 3, 9.0, offset=station.platform_start + 5.5):
+    for number, position in pen.steps(low - 3, high + 3, BAY, offset=station.platform_start + at):
         if not station.platform_start + 2 < position < station.platform_end - 4:
             continue
         seed = station.index * 97 + number
         colour = palette[int(hash01(seed, 91) * len(palette)) % len(palette)]
         width, height = 2.2, 1.35
         pen.rect(
-            (236, 232, 222),
-            position - 0.06,
-            position + width + 0.06,
-            bottom - 0.06,
-            bottom + height + 0.06,
+            frame,
+            position - 0.09,
+            position + width + 0.09,
+            bottom - 0.09,
+            bottom + height + 0.09,
         )
         pen.rect(colour, position, position + width, bottom, bottom + height)
         pen.rect(
@@ -588,42 +679,162 @@ def paint_posters(pen: Pen, station: Station, low: float, high: float, bottom: f
         )
 
 
-def paint_name_signs(pen: Pen, span: Span, low: float, high: float, wall_bottom: float) -> None:
-    """The name of the station on the wall, in the way of the line."""
+def paint_seats(
+    pen: Pen, station: Station, low: float, high: float, floor: float, colour: Colour
+) -> None:
+    """Rows of plastic shell seats along the far wall, between the posters."""
+    for _number, position in pen.steps(low - 4, high + 4, BAY, offset=station.platform_start + 0.4):
+        if not station.platform_start + 2 < position < station.platform_end - 5:
+            continue
+        pen.rect((70, 72, 76), position - 0.1, position + 2.5, floor + 0.36, floor + 0.42)
+        for seat in range(4):
+            left = position + seat * 0.62
+            pen.rect(colour, left, left + 0.5, floor + 0.42, floor + 0.52)
+            pen.rect(lighten(colour, 0.12), left + 0.04, left + 0.46, floor + 0.52, floor + 0.9)
+        for leg in (0.0, 2.3):
+            pen.rect((70, 72, 76), position + leg, position + leg + 0.08, floor, floor + 0.36)
+
+
+def paint_niches(
+    pen: Pen, station: Station, low: float, high: float, bottom: float, at: float = 5.5
+) -> None:
+    """Lit niches with statues in the wall - a museum on the platform."""
+    px = pen.g.px
+    for number, position in pen.steps(low - 3, high + 3, BAY, offset=station.platform_start + at):
+        if not station.platform_start + 2 < position < station.platform_end - 4:
+            continue
+        width, height = 2.2, 1.7
+        top = bottom + height
+        pen.rect((38, 32, 26), position, position + width, bottom, top)
+        pen.rect((250, 236, 200), position + 0.1, position + width - 0.1, top - 0.1, top - 0.04)
+        stone = (214, 204, 184) if number % 2 else (190, 196, 190)
+        x, y = pen.x(position + width / 2), pen.g.y(bottom)
+        # A plinth, and on it a tall figure or a bust.
+        plinth = pygame.Rect(x - px(0.3), y - px(0.3), px(0.6), px(0.3))
+        pygame.draw.rect(pen.surface, darken(stone, 0.35), plinth)
+        if number % 3 == 0:
+            pygame.draw.rect(pen.surface, stone, (x - px(0.16), y - px(1.25), px(0.32), px(0.95)))
+            pygame.draw.circle(pen.surface, stone, (x, y - px(1.38)), max(2, px(0.15)))
+        else:
+            shoulders = [
+                (x - px(0.36), y - px(0.3)),
+                (x + px(0.36), y - px(0.3)),
+                (x + px(0.16), y - px(0.8)),
+                (x - px(0.16), y - px(0.8)),
+            ]
+            pygame.draw.polygon(pen.surface, stone, shoulders)
+            pygame.draw.circle(pen.surface, stone, (x, y - px(1.0)), max(2, px(0.22)))
+
+
+def paint_wall_extras(
+    pen: Pen, span: Span, low: float, high: float, floor: float, top: float
+) -> None:
+    """What hangs on (or stands at) the wall behind the track, up to the height ``top``."""
     station = span.station
     style = span.style
+    mural = style.get("mural")
+    # Every bay of the wall holds a name plaque, then a poster, then seats;
+    # without plaques the posters have the wall for themselves.
+    at, room = 5.5, True
+    plaque = sign_plaque(pen.g, style, station)
+    if plaque is not None:
+        half = plaque.get_width() / pen.g.ppm / 2
+        at = max(POSTER_AT, SIGN_AT + half + 0.3)
+        room = at + 2.5 <= BAY + SIGN_AT - half
+    if mural == "niches":
+        paint_niches(pen, station, low, high, floor + 0.55, at)
+    elif mural:
+        paint_mural(pen, station, mural, low, high, floor + 0.55)
+    elif style.get("posters", True) and room:
+        frame = rgb(style.get("poster_frame"), (236, 232, 222))
+        paint_posters(pen, station, low, high, floor + 0.7, frame, at)
+    if style.get("seat"):
+        paint_seats(pen, station, low, high, floor, rgb(style.get("seat")))
+    paint_name_signs(pen, span, low, high, floor, top)
+
+
+def sign_lines(name: str) -> list[str]:
+    """How a station name is written on a plaque: a long one takes two lines.
+
+    >>> sign_lines("Opera")
+    ['Opera']
+    >>> sign_lines("Charles de Gaulle – Étoile")
+    ['Charles de Gaulle', 'Étoile']
+    >>> sign_lines("Franklin D. Roosevelt")
+    ['Franklin D.', 'Roosevelt']
+    """
+    for dash in (" – ", " - "):
+        if dash in name:
+            return [part.strip() for part in name.split(dash, 1)]
+    spaces = [index for index, letter in enumerate(name) if letter == " "]
+    if len(name) <= 16 or not spaces:
+        return [name]
+    cut = min(spaces, key=lambda index: abs(index - len(name) / 2))
+    parts = [name[:cut], name[cut + 1 :]]
+    return parts if min(len(part) for part in parts) >= 4 else [name]
+
+
+def sign_label(lines: list[str], size: int, colour: Colour) -> pygame.Surface:
+    """The lines of a plaque as one picture, each line centred."""
+    font = gfx.font(size)
+    rendered = [font.render(line, True, colour) for line in lines]
+    if len(rendered) == 1:
+        return rendered[0]
+    width = max(picture.get_width() for picture in rendered)
+    height = sum(picture.get_height() for picture in rendered)
+    label = pygame.Surface((width, height), pygame.SRCALPHA)
+    y = 0
+    for picture in rendered:
+        label.blit(picture, ((width - picture.get_width()) // 2, y))
+        y += picture.get_height()
+    return label
+
+
+def sign_plaque(g: Geometry, style: dict, station: Station | None) -> pygame.Surface | None:
+    """The name plaque of a station as a picture - ``None`` if its name is on a band."""
     kind = style.get("sign", "band")
     if station is None or kind == "band":
+        return None
+    if kind == "tablet":  # dark letters on a framed white tablet
+        trim = rgb(style.get("trim"), (91, 35, 28))
+        label = sign_label(sign_lines(station.name.upper()), max(11, g.px(0.36)), trim)
+        plate = pygame.Rect(4, 4, label.get_width() + 22, label.get_height() + 14)
+        picture = pygame.Surface(plate.inflate(8, 8).size)
+        picture.fill(trim)
+        pygame.draw.rect(picture, (238, 226, 196), plate.inflate(2, 2))
+        pygame.draw.rect(picture, trim, plate, 2)
+        pygame.draw.rect(picture, (250, 248, 240), plate.inflate(-6, -6))
+    elif kind == "paris":  # white capitals on blue enamel
+        white = (255, 255, 255)
+        label = sign_label(sign_lines(station.name.upper()), max(11, g.px(0.4)), white)
+        plate = pygame.Rect(4, 4, label.get_width() + 26, label.get_height() + 16)
+        picture = pygame.Surface(plate.inflate(8, 8).size)
+        picture.fill((245, 245, 240))
+        pygame.draw.rect(picture, (24, 56, 132), plate)
+        pygame.draw.rect(picture, (245, 245, 240), plate.inflate(-6, -6), 1)
+    else:  # a plain dark plate
+        label = sign_label(sign_lines(station.name), max(11, g.px(0.3)), (245, 245, 245))
+        plate = pygame.Rect(0, 0, label.get_width() + 14, label.get_height() + 8)
+        picture = pygame.Surface(plate.size, pygame.SRCALPHA)
+        pygame.draw.rect(picture, (34, 36, 40), plate, border_radius=2)
+    picture.blit(label, label.get_rect(center=plate.center))
+    return picture
+
+
+def paint_name_signs(
+    pen: Pen, span: Span, low: float, high: float, wall_bottom: float, top: float
+) -> None:
+    """The name of the station on the wall (below ``top``), in the way of the line."""
+    station = span.station
+    plaque = sign_plaque(pen.g, span.style, station)
+    if plaque is None:
         return
-    g = pen.g
-    for _number, position in pen.steps(low - 6, high + 6, 9.0, offset=station.platform_start + 2.5):
-        if not station.platform_start + 0.5 < position < station.platform_end - 3.5:
-            continue
-        x, y = pen.x(position + 1.5), g.y(wall_bottom + 1.75)
-        if kind == "tablet":
-            trim = rgb(style.get("trim"), (91, 35, 28))
-            label = gfx.font(max(12, g.px(0.36))).render(station.name.upper(), True, trim)
-            plate = pygame.Rect(0, 0, label.get_width() + 22, label.get_height() + 14)
-            plate.center = (x, y)
-            pygame.draw.rect(pen.surface, trim, plate.inflate(8, 8))
-            pygame.draw.rect(pen.surface, (238, 226, 196), plate.inflate(2, 2))
-            pygame.draw.rect(pen.surface, trim, plate, 2)
-            pygame.draw.rect(pen.surface, (250, 248, 240), plate.inflate(-6, -6))
-            pen.surface.blit(label, label.get_rect(center=plate.center))
-        elif kind == "paris":
-            label = gfx.font(max(12, g.px(0.4))).render(station.name.upper(), True, (255, 255, 255))
-            plate = pygame.Rect(0, 0, label.get_width() + 26, label.get_height() + 16)
-            plate.center = (x, y)
-            pygame.draw.rect(pen.surface, (245, 245, 240), plate.inflate(8, 8))
-            pygame.draw.rect(pen.surface, (24, 56, 132), plate)
-            pygame.draw.rect(pen.surface, (245, 245, 240), plate.inflate(-6, -6), 1)
-            pen.surface.blit(label, label.get_rect(center=plate.center))
-        else:  # a plain plate
-            label = gfx.font(max(11, g.px(0.3))).render(station.name, True, (245, 245, 245))
-            plate = pygame.Rect(0, 0, label.get_width() + 14, label.get_height() + 8)
-            plate.center = (x, y)
-            pygame.draw.rect(pen.surface, (34, 36, 40), plate, border_radius=2)
-            pen.surface.blit(label, label.get_rect(center=plate.center))
+    start = station.platform_start
+    half_height = plaque.get_height() / pen.g.ppm / 2
+    y = pen.g.y(min(wall_bottom + 1.8, top - half_height - 0.05))
+    for _number, position in pen.steps(low - BAY, high + BAY, BAY, offset=start + SIGN_AT):
+        if start + 2.5 < position < station.platform_end - 2.0:
+            pen.surface.blit(plaque, plaque.get_rect(center=(pen.x(position), y)))
 
 
 def paint_band(pen: Pen, span: Span, low: float, high: float, bottom: float, top: float) -> None:
@@ -685,6 +896,7 @@ def paint_station_background(pen: Pen, span: Span, low: float, high: float) -> N
     pattern = style.get("wall_pattern", "panels")
     roof_top = floor + 2.75  # just above a standing train's roof
     seed = station.index if station is not None else 0
+    accent = rgb(style["accent"]) if style.get("accent") else None
 
     if kind == "surface":
         paint_open_air(pen, span, low, high)
@@ -707,8 +919,10 @@ def paint_station_background(pen: Pen, span: Span, low: float, high: float) -> N
         pen.rect((226, 230, 232), low, high, ceiling, ceiling + 0.28)
         pen.rect((150, 158, 164), low, high, ceiling + 0.28, ceiling + 0.36)
         paint_band(pen, span, low, high, ceiling - 0.5, ceiling)
-        if style.get("sign", "band") != "band":
-            paint_name_signs(pen, span, low, high, floor)
+        if pattern == "glass":
+            paint_name_signs(pen, span, low, high, floor, floor + 2.4)
+        else:
+            paint_wall_extras(pen, span, low, high, floor, floor + 2.3)
         paint_stop_board(pen, station, floor, ceiling)
         return
 
@@ -726,16 +940,23 @@ def paint_station_background(pen: Pen, span: Span, low: float, high: float) -> N
         rib = darken(ceiling_colour, 0.22)
         for _number, position in pen.steps(low, high, 1.0):
             pen.vline(rib, position, spring, ceiling)
-        paint_light_strip(pen, low, high, spring + (ceiling - spring) * 0.5)
+        lamps = spring + (ceiling - spring) * 0.5
+        paint_light_strip(pen, low, high, lamps)
+        wall_top = spring - 0.5
         pen.rect(wall, low, high, floor - 0.2, spring)
-        paint_wall_pattern(pen, pattern, wall, low, high, floor, spring - 0.5)
+        paint_wall_pattern(pen, pattern, wall, low, high, floor, wall_top)
         paint_band(pen, span, low, high, spring - 0.5, spring)
+        if accent is not None:
+            # The colour of the station: the lamp housing and the foot of the wall.
+            pen.rect(accent, low, high, lamps - 0.2, lamps - 0.04)
+            pen.rect(accent, low, high, floor, floor + 0.16)
     elif kind == "historic":
         # A flat ceiling on riveted beams, white tiles with dark borders.
         pen.rect(ceiling_colour, low, high, ceiling - 0.2, ceiling)
         column = rgb(style.get("column"))
         for _number, position in pen.steps(low, high, 1.0):
             pen.rect(column, position - 0.08, position + 0.08, ceiling - 0.2, ceiling - 0.02)
+        wall_top = ceiling - 0.4
         pen.rect(wall, low, high, floor - 0.1, ceiling - 0.2)
         paint_wall_pattern(pen, pattern, wall, low, high, floor, ceiling - 0.2)
         pen.rect(trim, low, high, floor + 0.95, floor + 1.07)
@@ -800,12 +1021,11 @@ def paint_station_background(pen: Pen, span: Span, low: float, high: float) -> N
             paint_band(pen, span, low, high, band_top - 0.5, band_top)
         if style.get("trim") and kind == "box" and ceiling < 3.6:
             pen.rect(trim, low, high, floor + 0.95, floor + 1.03)
+        if accent is not None:
+            pen.rect(accent, low, high, wall_top - 0.2, wall_top - 0.04)
+            pen.rect(accent, low, high, floor, floor + 0.16)
 
-    if style.get("mural"):
-        paint_mural(pen, station, style.get("mural"), low, high, floor + 0.55)
-    else:
-        paint_posters(pen, station, low, high, floor + 0.7)
-    paint_name_signs(pen, span, low, high, floor)
+    paint_wall_extras(pen, span, low, high, floor, wall_top)
     paint_stop_board(pen, station, floor, ceiling)
 
     # Head walls where the station meets the tunnel.
