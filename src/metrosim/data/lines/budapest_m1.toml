@@ -1,0 +1,147 @@
+# Budapest metro line M1 - the Millennium Underground (Millenniumi Földalatti
+# Vasút), opened in 1896: the oldest underground railway on the European
+# continent and a UNESCO World Heritage site.
+#
+# Station distances were measured along the track geometry in OpenStreetMap
+# (both directions averaged, accuracy about +/- 30 m).  Speed restrictions
+# marked (est.) are plausible guesses.  See docs/lines.md.
+
+id = "budapest_m1"
+name = "M1"
+long_name = "M1 - Millenniumi Földalatti Vasút"
+city = "Budapest"
+country = "Hungary"
+description = "The little yellow underground of 1896: tiny tiled stations just under Andrássy út, a stop every 350 metres."
+era = "today: Ganz articulated units of 1973"
+color = "#FFD800"
+text_color = "#1A1A1A"
+theme = "budapest_m1"
+train = "ganz_mfav"
+speed_limit = 50          # (est.) the trains are built for 60
+start_time = "10:05"
+dwell = 18
+min_dwell = 8
+platform_length = 35
+signal_spacing = 150
+demand = 1.0
+sources = [
+    "https://www.openstreetmap.org/relation/1771521",
+    "https://hu.wikipedia.org/wiki/M1-es_metróvonal",
+    "https://www.metros.hu/",
+    "https://www.urbanrail.net/eu/hu/budapest/budapest-line1.htm",
+    "https://www.bkv.hu/hu/jarmuveink/metro/millfav",
+    "https://villamosok.hu/metro/jarmu/fav/fav.html",
+]
+
+# The look of the eight stations that kept their 1896 appearance.
+[style]
+kind = "historic"
+wall = "#F3F0E6"          # white glazed tiles in brick format
+wall_pattern = "tiles"
+trim = "#5B231C"          # maroon tile bands and frames
+ceiling = "#EDE2C4"       # cream ceiling between dark green beams
+column = "#20463A"        # riveted steel columns
+floor = "#B9B79A"         # greenish-beige terrazzo
+wood = "#A8743A"          # oak booths and doors
+sign = "tablet"           # ceramic name tablets: brown capitals in an ornamental frame
+tunnel = "#1B1A17"
+header = "street"         # the line runs just under the road surface of Andrássy út
+ceiling_height = 2.9      # metres above the rails: the tunnel is only 2.75 m high inside
+tunnel_height = 2.9
+power = "overhead"        # a rigid overhead conductor instead of a third rail
+
+[sounds]
+door_signal = "buzzer"    # a buzzer, then the doors close
+motor = "dc"              # the growl of old direct-current motors
+wheels = "steel"
+
+[announcements]
+language = "hu"
+welcome = "Üdvözöljük utasainkat! Ez az M1-es metró {the_direction} felé."
+next = "{The_station} következik."
+next_terminus = "{The_station}, végállomás következik."
+arrived = "{station}."
+terminus = "{station}, végállomás. Viszontlátásra!"
+doors_closing = "Kérem, vigyázzanak, az ajtók záródnak!"
+
+# --- stations, from the city centre to the City Park -------------------------
+# distance = metres from the previous station (stop to stop)
+
+[[stations]]
+name = "Vörösmarty tér"
+distance = 0
+popularity = 1.3
+notes = "Terminus in the heart of the city."
+
+[[stations]]
+name = "Deák Ferenc tér"
+distance = 310
+popularity = 1.6
+notes = "Change for M2 and M3. Moved and rebuilt in a plain style in the 1950s."
+style = { kind = "box", wall = "#D5D3CE", wall_pattern = "stone", ceiling = "#34322F", column = "#D5D3CE", floor = "#CFCBBF", floor_stripe = "#55524C", sign = "plate" }
+
+[[stations]]
+name = "Bajcsy-Zsilinszky út"
+distance = 294
+popularity = 0.8
+
+[[stations]]
+name = "Opera"
+distance = 377
+popularity = 1.0
+notes = "The ironwork is brown with gilded capitals, as in 1896."
+style = { column = "#4A2C1D", column_trim = "#C8A23A", floor = "#A58E72" }
+
+[[stations]]
+name = "Oktogon"
+distance = 421
+popularity = 1.4
+
+[[stations]]
+name = "Vörösmarty utca"
+distance = 361
+popularity = 0.7
+
+[[stations]]
+name = "Kodály körönd"
+distance = 320
+popularity = 0.7
+
+[[stations]]
+name = "Bajza utca"
+distance = 337
+popularity = 0.7
+
+[[stations]]
+name = "Hősök tere"
+distance = 447
+popularity = 1.2
+notes = "Heroes' Square - the last of the original stations."
+
+[[stations]]
+name = "Széchenyi fürdő"
+distance = 536
+popularity = 1.1
+notes = "Built in 1973 when the line was extended; next to the thermal baths."
+style = { kind = "box", wall = "#A9713C", wall_pattern = "wood", ceiling = "#2F2D2A", column = "#6B6A66", floor = "#B5B2A8", seat = "#3F7A4A", sign = "plate" }
+
+[[stations]]
+name = "Mexikói út"
+distance = 772
+popularity = 1.2
+notes = "The terminus of 1973."
+style = { kind = "box", wall = "#C8964A", wall_pattern = "panels", ceiling = "#E6DDC6", column = "#3A3835", floor = "#B5B2A8", trim = "#B3261E", sign = "plate" }
+
+# --- speed restrictions ------------------------------------------------------
+
+[[restrictions]]
+between = ["Vörösmarty tér", "Deák Ferenc tér"]
+limit = 30
+note = "sharp curves under the city centre (est.)"
+
+[[restrictions]]
+at = "Mexikói út"
+from = -230
+to = 30
+limit = 30
+note = "points before the terminus (est.)"

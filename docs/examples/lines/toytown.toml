@@ -1,0 +1,43 @@
+# A made-up line with three stations.  Copy it and make it yours.
+
+id = "toytown"
+name = "T1"
+city = "Toytown"
+description = "A made-up line with three stations: copy it and make it yours."
+color = "#2E9E5B"
+train = "generic_metro"
+speed_limit = 60
+start_time = "09:00"
+
+[style]
+kind = "columns"
+wall = "#E8E2D0"
+band = "#2E9E5B"
+
+[[stations]]
+name = "Castle Street"
+distance = 0
+
+[[stations]]
+name = "Marzipan Square"
+distance = 700
+popularity = 1.5
+style = { kind = "vault", wall = "#F3D9E0" }
+
+[[stations]]
+name = "Zoo"
+distance = 950
+style = { kind = "surface" }
+
+[[restrictions]]
+at = "Zoo"
+from = -200
+to = 40
+limit = 30
+note = "points before the terminus"
+
+[[scenery]]
+at = "Zoo"
+from = -300
+to = 80
+kind = "surface"
