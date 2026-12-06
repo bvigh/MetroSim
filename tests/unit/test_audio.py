@@ -308,3 +308,29 @@ class TestEngineWithSoundCard:
         engine._voice.stop()
         engine.update(0.1)
         assert engine.played[-1] == "voice:second"
+
+    def test_sound_files_replace_the_loops(self, engine, tmp_path):
+        import wave
+
+        from metrosim.ui.assets import Assets
+
+        (tmp_path / "sounds").mkdir()
+        lengths = {"rolling_rubber": 0.2, "station": 0.3, "motor_0": 0.4, "motor_inverter_1": 0.5}
+        for name, seconds in {**lengths, "motor_1": 0.9, "rolling_steel": 0.9}.items():
+            with wave.open(str(tmp_path / "sounds" / f"{name}.wav"), "wb") as file:
+                file.setnchannels(2)
+                file.setsampwidth(2)
+                file.setframerate(synth.RATE)
+                file.writeframes(synth.as_samples(synth.sine(220, seconds)).tobytes())
+        engine.assets = Assets([tmp_path])
+        engine.attach(simulation("paris_m1"))  # rubber tyres, inverter motors
+
+        def length(loop):
+            return engine._loop_sounds[loop].get_length()
+
+        assert length("rolling") == pytest.approx(0.2, abs=0.02), "the file for rubber tyres"
+        assert length("station") == pytest.approx(0.3, abs=0.02)
+        assert length("motor_0") == pytest.approx(0.4, abs=0.02), "one file for every motor"
+        assert length("motor_1") == pytest.approx(0.5, abs=0.02), "the file for this motor wins"
+        built_in = len(synth.motor("inverter", 2)) / synth.RATE
+        assert length("motor_2") == pytest.approx(built_in, abs=0.02), "no file: synthesised"

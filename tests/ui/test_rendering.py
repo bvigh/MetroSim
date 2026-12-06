@@ -21,6 +21,7 @@ from metrosim.ui.scenery import (
     sign_plaque,
     station_style,
 )
+from metrosim.ui.sprites import PERSON_HEIGHT
 from metrosim.ui.train_art import TrainArt
 from metrosim.ui.world import ZOOMS, WorldView
 
@@ -176,6 +177,25 @@ class TestAssets:
         view.draw(target)
         box = pygame.Rect(view.sx(cat.x) - 40, 0, 80, WORLD.height)
         assert (255, 0, 255) in colours(target, box.clip(target.get_rect()), step=2)
+
+    def test_how_tall_a_picture_is_drawn(self, tmp_path):
+        folder = self.folder(tmp_path, "mine")
+        for kind in ("cat", "police", "unicorn"):
+            self.picture(folder / "sprites" / f"{kind}.png", (255, 0, 255))
+        play = Playtest()
+        view = WorldView(play.sim, WORLD.size, assets=Assets([folder]))
+        canvas = pygame.Surface((400, 400))
+
+        def height(kind, **options):
+            actor = play.game.spawn(kind, play.sim.driver.x - 6.0, **options)
+            return 300 - view._paint_actor(canvas, actor, 200, 300, 1.0)
+
+        ppm = view.g.ppm
+        assert height("unicorn") == round(1.0 * ppm), "one metre unless told otherwise"
+        assert height("unicorn", height=2.5) == round(2.5 * ppm)
+        assert height("unicorn", size=2.0) == round(2.0 * ppm)
+        assert height("police") == round(PERSON_HEIGHT * ppm), "as tall as the drawn people"
+        assert height("cat") == round(0.8 * ppm), "a cat stays cat-sized"
 
 
 class TestScenery:

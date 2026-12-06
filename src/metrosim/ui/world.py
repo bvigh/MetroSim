@@ -43,6 +43,9 @@ LOOK_AHEAD = 45.0
 DRIVER_DEPTH = 0.72
 #: Actors of these kinds are drawn as people.
 PEOPLE = ("person", "passenger", "police", "firefighter", "worker", "thief", "driver")
+#: How tall a picture file is drawn for the kinds the game knows, metres.
+#: People are as tall as the drawn ones; everything else is one metre.
+PICTURE_HEIGHT = {"cat": 0.8, "fire": 2.0, "bomb": 0.9}
 
 LAMP_COLOURS = {"green": (60, 224, 112), "yellow": (255, 200, 44), "red": (255, 52, 40)}
 
@@ -450,7 +453,8 @@ class WorldView:
         kind = actor.kind
         picture = self.assets.sprite(kind, actor.state) if self.assets is not None else None
         if picture is not None:
-            height = float(actor.data.get("height", 1.0)) * actor.size * self.g.ppm * near
+            natural = sprites.PERSON_HEIGHT if kind in PEOPLE else PICTURE_HEIGHT.get(kind, 1.0)
+            height = float(actor.data.get("height", natural)) * actor.size * self.g.ppm * near
             width = height * picture.get_width() / max(1, picture.get_height())
             image = pygame.transform.smoothscale(
                 picture, (max(1, round(width)), max(1, round(height)))

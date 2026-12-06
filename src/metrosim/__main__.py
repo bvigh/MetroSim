@@ -150,9 +150,12 @@ def list_sounds() -> None:
     print("Sounds an extension can play with game.sound(name):\n")
     for name in sorted(synth.SOUNDS):
         print(f"  {name}")
-    print("\nSounds that play all the time:\n")
+    print("\nSounds that play all the time (a replacement must be a seamless loop):\n")
     for name in sorted(synth.LOOPS):
         print(f"  {name}")
+    kinds = ", ".join(f"motor_{kind}_0" for kind in sorted(synth.MOTOR_PITCH))
+    last = synth.MOTOR_LEVELS - 1
+    print(f"  motor_0 ... motor_{last}   (slow to fast; for one kind of motor: {kinds} ...)")
     print("\nA file assets/sounds/NAME.ogg (or .wav) replaces the built-in sound of that name.")
 
 

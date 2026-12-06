@@ -158,11 +158,19 @@ class AudioEngine:
         self._voice_wait = VOICE_PAUSE
 
     # ----------------------------------------------------------------- loops
-    def _start_loop(self, name: str, wave) -> None:
+    def _start_loop(self, name: str, wave, files: tuple[str, ...] = ()) -> None:
+        """Start a sound that repeats for ever.
+
+        ``files`` are the names under which a sound file can replace it, the
+        most exact one first.
+        """
         if not self.enabled or name in self._loops:
             return
         try:
-            path = self.assets.sound_file(name) if self.assets is not None else None
+            path = None
+            for file_name in files or (name,):
+                if path is None and self.assets is not None:
+                    path = self.assets.sound_file(file_name)
             if path is not None:
                 loaded = pygame.mixer.Sound(str(path))
             else:
@@ -200,9 +208,11 @@ class AudioEngine:
             sim.events.subscribe(name, self._on_event, owner=self)
         if self.enabled:
             for level in range(synth.MOTOR_LEVELS):
-                self._start_loop(f"motor_{level}", synth.motor(self._motor, level))
+                # motor_dc_0.ogg is for one kind of motor, motor_0.ogg for all.
+                files = (f"motor_{self._motor}_{level}", f"motor_{level}")
+                self._start_loop(f"motor_{level}", synth.motor(self._motor, level), files)
             rolling = "rolling_rubber" if self._wheels == "rubber" else "rolling_steel"
-            self._start_loop("rolling", synth.LOOPS[rolling]())
+            self._start_loop("rolling", synth.LOOPS[rolling](), (rolling,))
             self._start_loop("station", synth.LOOPS["station"]())
 
     def detach(self) -> None:
