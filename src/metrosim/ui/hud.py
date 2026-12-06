@@ -612,7 +612,8 @@ class Hud:
         lines = [
             f"{fps:5.1f} frames per second      time {sim.time:7.1f} s",
             f"train.position {train.position:8.1f} m    speed {train.speed_kmh:5.1f} km/h",
-            f"acceleration {train.acceleration:+5.2f} m/s2   lever {train.notch} ({train.lever:+.2f})",
+            f"acceleration {train.acceleration:+5.2f} m/s2",
+            f"lever {train.notch} ({train.lever:+.2f})   lock: {train.traction_lock or '-'}",
             f"doors {sim.doors.state.value:8s} open for {sim.doors.open_duration:4.1f} s",
             f"station_index {sim.station_index}   at {here.name if here else '-'}",
             f"passengers on board {train.passengers}   waiting {sim.passengers.waiting}",
